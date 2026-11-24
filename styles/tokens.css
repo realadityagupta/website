@@ -1,0 +1,382 @@
+/*
+ * Design tokens: the single source of truth for colour, type, space and motion.
+ * Rules for using them live in design/DESIGN_SYSTEM.md.
+ *
+ * Semantic names follow shadcn/ui (--background, --primary, --muted...), so
+ * shadcn components inherit this theme without changes.
+ *
+ * Themes are attribute-scoped. Putting data-theme="dark" on an element makes
+ * a dark island inside a light page, which course thumbnails use.
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
+
+/* Semantic tokens ---------------------------------------------------------- */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --background: #111415;
+  --foreground: #eef6f4;
+  --card: #161c1d;
+  --card-foreground: #eef6f4;
+  --popover: #161c1d;
+  --popover-foreground: #eef6f4;
+  --primary: #d9f5f0;
+  --primary-foreground: #0c1f1e;
+  --secondary: #163838;
+  --secondary-foreground: #eef6f4;
+  --muted: #1a2223;
+  --muted-foreground: #a3b8b5;
+  --accent: #1c3e3d;
+  --accent-foreground: #eef6f4;
+  --destructive: #f0a08f;
+  --border: rgb(214 240 235 / 0.13);
+  --input: rgb(214 240 235 / 0.2);
+  --ring: #82d9ce;
+
+  /* The mint accent: small squares, active states, key data. Never large fills. */
+  --signal: #82d9ce;
+  /* HUD geometry: reticles, connectors, rails. */
+  --line: rgb(214 240 235 / 0.34);
+  /* Translucent panel fill, always paired with a backdrop blur. */
+  --glass: rgb(214 240 235 / 0.08);
+  --glass-hover: rgb(214 240 235 / 0.14);
+  --node-glow: rgb(195 244 240 / 0.75);
+
+  /* Light fields: the stops every lit background is built from. */
+  --field-glow: #c3f4f0;
+  --field-high: #6fb0aa;
+  --field-mid: #2f6b68;
+  --field-low: #163030;
+  --ambient: rgb(47 107 104 / 0.42);
+  --eclipse-core: #000000;
+  --eclipse-rim: #c3f4f0;
+
+  /* Page gradient (top of every page), sampled from the reference. */
+  --page-0: #77aeab;
+  --page-1: #478684;
+  --page-2: #215452;
+  --page-3: #163838;
+  --page-4: #102324;
+  /* Text that sits on the brightest part of the page gradient. */
+  --on-page-top: #0b2422;
+  --on-page: #f0f8f6;
+  --on-page-muted: #d3e6e2;
+  --on-page-accent: #c3f4f0;
+
+  /* Syntax colours. Map Shiki's css-variables theme onto these. */
+  --code-bg: #0c1213;
+  --code-text: #dbe8e5;
+  --code-comment: #7d928f;
+  --code-keyword: #82d9ce;
+  --code-function: #eef6f4;
+  --code-string: #c8e6a0;
+  --code-number: #f0c48f;
+  --code-type: #9cc8ff;
+  --code-highlight: rgb(130 217 206 / 0.1);
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --background: #f1f7f5;
+  --foreground: #0f2624;
+  --card: #ffffff;
+  --card-foreground: #0f2624;
+  --popover: #ffffff;
+  --popover-foreground: #0f2624;
+  --primary: #123a37;
+  --primary-foreground: #eefaf8;
+  --secondary: #dcebe8;
+  --secondary-foreground: #0f2624;
+  --muted: #e4efec;
+  --muted-foreground: #48625f;
+  --accent: #d9ece8;
+  --accent-foreground: #0f2624;
+  --destructive: #b3402a;
+  --border: rgb(15 56 52 / 0.14);
+  --input: rgb(15 56 52 / 0.24);
+  --ring: #1f7f74;
+
+  --signal: #1f7f74;
+  --line: rgb(15 56 52 / 0.32);
+  --glass: rgb(255 255 255 / 0.6);
+  --glass-hover: rgb(255 255 255 / 0.85);
+  --node-glow: rgb(31 127 116 / 0.45);
+
+  --field-glow: #ffffff;
+  --field-high: #d4efe9;
+  --field-mid: #e4f2ef;
+  --field-low: #eef6f4;
+  --ambient: rgb(130 205 193 / 0.3);
+  --eclipse-core: #e4f1ed;
+  --eclipse-rim: #3f9f92;
+
+  --page-0: #9fd4cc;
+  --page-1: #bfe3dc;
+  --page-2: #d9eee9;
+  --page-3: #e8f3f0;
+  --page-4: #eff6f4;
+  --on-page-top: #0b2422;
+  --on-page: #0f2624;
+  --on-page-muted: #2f4a47;
+  --on-page-accent: #116a60;
+
+  --code-bg: #f8fbfa;
+  --code-text: #1c3532;
+  --code-comment: #5c7572;
+  --code-keyword: #116a60;
+  --code-function: #0f2624;
+  --code-string: #4d6b12;
+  --code-number: #9a5410;
+  --code-type: #1e5ba8;
+  --code-highlight: rgb(31 127 116 / 0.1);
+}
+
+/* Tailwind theme: every token below becomes a utility ---------------------- */
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-signal: var(--signal);
+  --color-line: var(--line);
+  --color-glass: var(--glass);
+  --color-glass-hover: var(--glass-hover);
+  --color-on-page-top: var(--on-page-top);
+  --color-on-page: var(--on-page);
+  --color-on-page-muted: var(--on-page-muted);
+  --color-on-page-accent: var(--on-page-accent);
+
+  --color-code-bg: var(--code-bg);
+  --color-code-text: var(--code-text);
+  --color-code-comment: var(--code-comment);
+  --color-code-keyword: var(--code-keyword);
+  --color-code-function: var(--code-function);
+  --color-code-string: var(--code-string);
+  --color-code-number: var(--code-number);
+  --color-code-type: var(--code-type);
+  --color-code-highlight: var(--code-highlight);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* One emphasised phrase in a page statement. Never body text. */
+  --font-accent: var(--font-instrument-serif), ui-serif, Georgia, serif;
+}
+
+@theme {
+  /* Fixed brand ramp, for illustration only. UI uses the semantic tokens. */
+  --color-mint-50: #effaf8;
+  --color-mint-100: #d9ecea;
+  --color-mint-200: #c3f4f0;
+  --color-mint-300: #82d9ce;
+  --color-mint-400: #5fb5ab;
+  --color-mint-500: #478684;
+  --color-mint-600: #2f6b68;
+  --color-mint-700: #215452;
+  --color-mint-800: #163838;
+  --color-mint-900: #102324;
+  --color-mint-950: #0c1213;
+
+  /* Type: light weight and tight tracking at display sizes. */
+  --text-display: clamp(2.75rem, 1.55rem + 4.4vw, 5.5rem);
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.05em;
+  --text-display--font-weight: 400;
+  /* Display size for a statement that shares its row with art. */
+  --text-hero: clamp(2.75rem, 5.6vw, 5rem);
+  --text-hero--line-height: 1.04;
+  --text-hero--letter-spacing: -0.05em;
+  --text-hero--font-weight: 400;
+  --text-title: clamp(2rem, 1.45rem + 2.2vw, 3.5rem);
+  --text-title--line-height: 1.04;
+  --text-title--letter-spacing: -0.045em;
+  --text-title--font-weight: 400;
+  --text-heading: 1.375rem;
+  --text-heading--line-height: 1.2;
+  --text-heading--letter-spacing: -0.03em;
+  --text-heading--font-weight: 400;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.5;
+  --text-lead--letter-spacing: -0.012em;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.55;
+  --text-body--letter-spacing: -0.008em;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.45;
+  --text-caption--letter-spacing: -0.005em;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.4;
+
+  /* Shape: panels are nearly square, controls are full pills. */
+  --radius-frame: 2px;
+  --radius-table: 14px;
+  --radius: 0.75rem;
+
+  --container-frame: 88rem;
+
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-spin-slow: spin 90s linear infinite;
+  --animate-node-pulse: node-pulse 2.8s ease-out infinite;
+  --animate-rise: rise 0.9s var(--ease-soft) both;
+  --animate-breathe: breathe 9s ease-in-out infinite;
+
+  @keyframes breathe {
+    0%,
+    100% {
+      opacity: 0.6;
+      transform: scale(0.96);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1.04);
+    }
+  }
+
+  --animate-marquee-x: marquee-x 40s linear infinite;
+  --animate-marquee-y: marquee-y 40s linear infinite;
+
+  @keyframes marquee-x {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  @keyframes marquee-y {
+    to {
+      transform: translateY(-50%);
+    }
+  }
+
+  @keyframes float {
+    50% {
+      transform: translateY(-12px);
+    }
+  }
+
+  @keyframes node-pulse {
+    0% {
+      transform: scale(0.7);
+      opacity: 0.8;
+    }
+    100% {
+      transform: scale(1.9);
+      opacity: 0;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+}
+
+/* Surfaces ----------------------------------------------------------------- */
+
+/* Centred page width with responsive gutters. */
+@utility frame {
+  width: 100%;
+  max-width: var(--container-frame);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 3rem);
+}
+
+@utility glass {
+  background-color: var(--glass);
+  border: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+}
+
+/* Film grain: stops long gradients from banding. Put on the lit element. */
+@utility grain {
+  isolation: isolate;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.2;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+/* Dissolve scrolling content into the surface at its edges. */
+@utility fade-y {
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+}
+
+@utility fade-x {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+}
+
+/* Light fields ------------------------------------------------------------- */
+
+/* The tall vertical wash behind the top of every page. */
+@utility field-page {
+  background: linear-gradient(
+    to bottom,
+    var(--page-0) 0,
+    var(--page-1) 130px,
+    var(--page-2) 330px,
+    var(--page-3) 520px,
+    var(--page-4) 760px,
+    var(--background) 1060px
+  );
+}
+
+/* Light from the top-left corner. Small contained art such as thumbnails. */
+@utility field-corner-left {
+  background: radial-gradient(
+    var(--field-size, 110% 125%) at 3% -6%,
+    var(--field-glow) 0%,
+    var(--field-high) 17%,
+    var(--field-mid) 42%,
+    var(--field-low) 72%,
+    var(--background) 118%
+  );
+}
+
+/* Light from the top-right corner. Small contained art such as thumbnails. */
+@utility field-corner-right {
+  background: radial-gradient(
+    var(--field-size, 95% 125%) at 100% -8%,
+    var(--field-glow) 0%,
+    var(--field-high) 16%,
+    var(--field-mid) 40%,
+    var(--field-low) 70%,
+    var(--background) 115%
+  );
+}
+
+/* Soft light that reaches nothing at every edge, so it never reads as a box. */
+@utility glow {
+  background: radial-gradient(closest-side, var(--ambient), transparent);
+}
