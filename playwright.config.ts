@@ -1,0 +1,40 @@
+import { defineConfig } from "@playwright/test";
+
+const APP_PORT = 3100;
+const FAKE_AUTH_PORT = 3101;
+
+/*
+ * Runs a production build of the app against tests/e2e/fake-neon-auth.mjs, so
+ * sign-in can be tested without real Google, GitHub or Neon credentials.
+ * Variables set here take precedence over .env.local.
+ */
+export default defineConfig({
+  testDir: "tests/e2e",
+  fullyParallel: false,
+  workers: 1,
+  timeout: 30_000,
+  use: {
+    baseURL: `http://localhost:${APP_PORT}`,
+    // Uses the installed Chrome, so no browser download is needed.
+    channel: "chrome",
+    trace: "retain-on-failure",
+  },
+  webServer: [
+    {
+      command: "node tests/e2e/fake-neon-auth.mjs",
+      url: `http://localhost:${FAKE_AUTH_PORT}/health`,
+      env: { FAKE_AUTH_PORT: String(FAKE_AUTH_PORT) },
+      reuseExistingServer: false,
+    },
+    {
+      command: `npm run build && npx next start -p ${APP_PORT}`,
+      url: `http://localhost:${APP_PORT}/auth/sign-in`,
+      timeout: 240_000,
+      reuseExistingServer: false,
+      env: {
+        NEON_AUTH_BASE_URL: `http://localhost:${FAKE_AUTH_PORT}/neondb/auth`,
+        NEON_AUTH_COOKIE_SECRET: "playwright-only-cookie-secret-0123456789",
+      },
+    },
+  ],
+});

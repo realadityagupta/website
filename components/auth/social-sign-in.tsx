@@ -1,9 +1,10 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AFTER_SIGN_IN_PATH, authClient, type SocialProvider } from "@/lib/auth/client";
+import { START_FAILED, signInErrorMessage } from "@/lib/auth/errors";
 
 const providers: { id: SocialProvider; label: string; icon: React.ReactNode }[] = [
   {
@@ -32,15 +33,32 @@ const providers: { id: SocialProvider; label: string; icon: React.ReactNode }[] 
 export function SocialSignIn() {
   const searchParams = useSearchParams();
   const [pending, setPending] = useState<SocialProvider | null>(null);
-  const [error, setError] = useState<string | null>(
-    searchParams.get("error") ? "Sign-in didn't complete. Please try again." : null,
-  );
+  // Set when a provider sends people back with ?error=..., e.g. after "Cancel" on the consent screen.
+  const [error, setError] = useState(() => signInErrorMessage(searchParams.get("error")));
+
+  useEffect(() => {
+    // Drop ?error from the address bar, so a refresh or shared link starts clean.
+    if (searchParams.has("error")) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("error");
+      url.searchParams.delete("error_description");
+      window.history.replaceState(null, "", url);
+    }
+
+    // Pressing Back from the provider can restore this page from the browser's
+    // cache with the buttons still disabled. Re-enable them.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending(null);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [searchParams]);
 
   async function signIn(provider: SocialProvider) {
     setPending(provider);
     setError(null);
     const fail = () => {
-      setError("Couldn't start sign-in. Please try again in a moment.");
+      setError(signInErrorMessage(START_FAILED));
       setPending(null);
     };
     try {

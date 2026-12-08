@@ -1,12 +1,7 @@
 import { createNeonAuth } from "@neon/auth/next/server";
+import { readAuthEnv } from "@/lib/auth/env";
 
-function requiredEnv(name: string) {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} is not set. Add it to .env.local, then restart the dev server.`);
-  }
-  return value;
-}
+const { baseUrl, cookieSecret } = readAuthEnv();
 
 /**
  * Neon's managed Better Auth. Provides `.handler()` for the API route,
@@ -14,6 +9,6 @@ function requiredEnv(name: string) {
  * Pages should read the user through lib/auth/user.ts, not this directly.
  */
 export const auth = createNeonAuth({
-  baseUrl: requiredEnv("NEON_AUTH_BASE_URL"),
-  cookies: { secret: requiredEnv("NEON_AUTH_COOKIE_SECRET") },
+  baseUrl,
+  cookies: { secret: cookieSecret },
 });
