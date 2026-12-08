@@ -40,11 +40,11 @@ test("lesson player: notes, mark complete, the 90% rule and access", async ({ pa
   await expect(page.getByText("0/1 complete")).toBeVisible();
 
   await page.getByRole("button", { name: "Mark as Complete" }).click();
-  await expect(page.getByRole("button", { name: "Completed" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Completed" })).toBeVisible();
   await expect(page.getByText("1/1 complete")).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Completed" })).toBeVisible();
-  await expect(page.getByRole("complementary", { name: "Course content" }).getByLabel("Completed")).toBeVisible();
+  await expect(page.getByRole("complementary", { name: "Course content" }).getByText("Completed:")).toBeAttached();
   await page.screenshot({ path: "test-results/lesson-player.png", fullPage: true });
 
   // Undo, then let playback cross 90%: the API completes the lesson again.

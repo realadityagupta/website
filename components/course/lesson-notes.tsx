@@ -1,5 +1,6 @@
 import rehypeShiki from "@shikijs/rehype";
 import type { Components } from "react-markdown";
+import { cacheLife } from "next/cache";
 import { MarkdownAsync } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { createCssVariablesTheme } from "shiki/core";
@@ -52,6 +53,9 @@ const components: Components = {
  * (react-markdown escapes it), and code blocks are highlighted on the server.
  */
 export async function LessonNotes({ markdown }: { markdown: string }) {
+  // Cached by its input: the same notes are highlighted once, and an edit makes a new entry.
+  "use cache";
+  cacheLife("max");
   return (
     <div className="lesson-notes">
       <MarkdownAsync

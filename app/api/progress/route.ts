@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { reachedCompletion, saveProgress } from "@/modules/learning/progress";
+import { clientKey, rateLimit, tooManyRequests } from "@/lib/rate-limit";
+import { shouldComplete } from "@/modules/learning/completion";
+import { saveProgress } from "@/modules/learning/progress";
 import { getLessonAccess, getViewer } from "@/modules/learning/queries";
 
 const bodySchema = z.object({
@@ -22,16 +24,29 @@ export async function POST(request: Request) {
   if (!viewer.user) return Response.json({ saved: false, reason: "signed-out" }, { status: 401 });
 
   const { lessonId, positionSeconds, durationSeconds, ended } = parsed.data;
+  // The player saves every 15 s plus on pause and exit; 20 a minute per lesson is generous.
+  const limit = await rateLimit("progress", `${await clientKey(viewer.user.id)}:${lessonId}`, 20, 60);
+  if (!limit.ok) return tooManyRequests(limit.retryAfter);
+
   const lesson = await getLessonAccess(viewer, lessonId);
   if (!lesson) return Response.json({ error: "Not found." }, { status: 404 });
   if (!lesson.access.allowed) return Response.json({ error: "No access." }, { status: 403 });
 
+  // Never store a position past the lesson's real length.
+  const position = Math.floor(
+    lesson.durationSeconds ? Math.min(positionSeconds, lesson.durationSeconds) : positionSeconds,
+  );
   const result = await saveProgress({
     userId: viewer.user.id,
     lessonId,
     courseId: lesson.courseId,
-    positionSeconds: Math.floor(positionSeconds),
-    complete: Boolean(ended) || reachedCompletion(positionSeconds, durationSeconds),
+    positionSeconds: position,
+    complete: shouldComplete({
+      positionSeconds: position,
+      serverDurationSeconds: lesson.durationSeconds,
+      clientDurationSeconds: durationSeconds,
+      ended,
+    }),
   });
   return Response.json({ saved: true, ...result }, { headers: { "Cache-Control": "no-store" } });
 }

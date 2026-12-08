@@ -2,17 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { formatPrice } from "@/components/catalog/course-card";
 import { CourseThumb } from "@/components/catalog/course-thumb";
 import { Curriculum } from "@/components/course/curriculum";
 import { LearnerActions, LearnerCurriculum, LearnerProgress, staticCurriculum } from "@/components/course/learner";
-import { LessonVideo } from "@/components/course/lesson-video";
+import { Trailer } from "@/components/course/trailer";
 import { SiteFooter } from "@/components/landing/closing";
 import { SiteHeader } from "@/components/landing/hero";
 import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/field";
 import { Accent, Eyebrow, Section } from "@/components/ui/section";
 import { Avatar } from "@/components/ui/testimonial-card";
-import { formatLength, guarantee } from "@/content/catalog";
+import { formatLength } from "@/content/catalog";
 import { getSampleCourse } from "@/content/sample-course-detail";
 import { imagekitId } from "@/lib/media/imagekit";
 import { getPublishedCourse, type CourseDetail } from "@/modules/courses/public-queries";
@@ -94,29 +95,32 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
               </li>
             ))}
           </ul>
-          <div className="mt-8 flex items-center gap-3">
-            <Avatar src={course.instructor.avatar} name={course.instructor.name} size={44} />
-            <p className="text-caption text-on-page">
-              <span className="block text-on-page-muted">Taught by</span>
-              <span className="block font-medium">{course.instructor.name}</span>
-            </p>
-          </div>
+          {course.instructor && (
+            <div className="mt-8 flex items-center gap-3">
+              <Avatar src={course.instructor.avatar} name={course.instructor.name} size={44} />
+              <p className="text-caption text-on-page">
+                <span className="block text-on-page-muted">Taught by</span>
+                <span className="block font-medium">{course.instructor.name}</span>
+              </p>
+            </div>
+          )}
         </div>
 
         <Card className="h-fit animate-rise overflow-hidden p-0 md:p-0 [animation-delay:120ms] lg:sticky lg:top-6">
           {course.preview && playerId ? (
-            <LessonVideo
+            <Trailer
               lessonId={course.preview.id}
               src={course.preview.videoUrl}
               title={course.preview.title}
               imagekitId={playerId}
-              trackProgress={false}
+              thumbnailUrl={course.thumbnailUrl}
+              glyph={course.glyph}
             />
           ) : (
             <CourseThumb course={course} lit="left" />
           )}
           <div className="p-6">
-            <p className="text-display leading-none">{course.price === 0 ? "Free" : `$${course.price}`}</p>
+            <p className="text-display leading-none">{formatPrice(course.price)}</p>
             <p className="mt-1 text-caption text-muted-foreground">
               {course.price === 0 ? "No payment needed" : "One payment. Yours to keep."}
             </p>
@@ -132,7 +136,9 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
                 <LearnerActions course={course} />
               </Suspense>
             </div>
-            {course.price > 0 && <p className="mt-4 text-center text-micro text-muted-foreground">{guarantee}</p>}
+            {course.price > 0 && course.guarantee && (
+              <p className="mt-4 text-center text-micro text-muted-foreground">{course.guarantee}</p>
+            )}
             <Includes course={course} />
           </div>
         </Card>
@@ -156,16 +162,18 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
                 ))}
               </div>
             )}
-            <Card className="mt-10">
-              <p className="text-micro text-muted-foreground">Your Instructor</p>
-              <div className="mt-4 flex items-center gap-4">
-                <Avatar src={course.instructor.avatar} name={course.instructor.name} size={56} />
-                <div>
-                  <p className="text-lead font-medium tracking-tight">{course.instructor.name}</p>
-                  <p className="text-caption text-muted-foreground">{course.instructor.bio}</p>
+            {course.instructor && (
+              <Card className="mt-10">
+                <p className="text-micro text-muted-foreground">Your Instructor</p>
+                <div className="mt-4 flex items-center gap-4">
+                  <Avatar src={course.instructor.avatar} name={course.instructor.name} size={56} />
+                  <div>
+                    <p className="text-lead font-medium tracking-tight">{course.instructor.name}</p>
+                    <p className="text-caption text-muted-foreground">{course.instructor.bio}</p>
+                  </div>
                 </div>
-              </div>
-            </Card>
+              </Card>
+            )}
           </div>
           <div>
             <div className="mb-5 flex items-end justify-between gap-4">

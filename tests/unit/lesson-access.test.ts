@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { decideLessonAccess, type LessonAccessInput } from "@/modules/access/lesson-access";
 import { isFileUrl, stripSignature } from "@/lib/media/file-url";
+import { shouldComplete } from "@/modules/learning/completion";
+import { nextFreeSlug } from "@/modules/courses/validation";
 
 const base: LessonAccessInput = { isAdmin: false, courseStatus: "PUBLISHED", isFreePreview: false, ownsCourse: false };
 
@@ -42,5 +44,26 @@ describe("stripSignature", () => {
     expect(stripSignature("https://x/v.mp4/ik-thumbnail.jpg?updatedAt=1&ik-t=2&ik-s=abc")).toBe("https://x/v.mp4/ik-thumbnail.jpg?updatedAt=1");
     expect(stripSignature("https://x/v.mp4?ik-t=2&ik-s=abc")).toBe("https://x/v.mp4");
     expect(stripSignature("https://x/v.mp4?tr=w-300,h-200")).toBe("https://x/v.mp4?tr=w-300,h-200");
+  });
+});
+
+describe("shouldComplete", () => {
+  it("trusts the server's lesson length over anything the browser sends", () => {
+    expect(shouldComplete({ positionSeconds: 30, serverDurationSeconds: 600, clientDurationSeconds: 31, ended: true })).toBe(false);
+    expect(shouldComplete({ positionSeconds: 540, serverDurationSeconds: 600 })).toBe(true);
+  });
+
+  it("falls back to the browser's figures only when the length is unknown", () => {
+    expect(shouldComplete({ positionSeconds: 91, serverDurationSeconds: null, clientDurationSeconds: 100 })).toBe(true);
+    expect(shouldComplete({ positionSeconds: 40, serverDurationSeconds: null, clientDurationSeconds: 100 })).toBe(false);
+    expect(shouldComplete({ positionSeconds: 0, serverDurationSeconds: null, ended: true })).toBe(true);
+  });
+});
+
+describe("nextFreeSlug", () => {
+  it("picks the lowest free suffix", () => {
+    expect(nextFreeSlug("intro", [])).toBe("intro");
+    expect(nextFreeSlug("intro", ["intro", "intro-2", "intro-4"])).toBe("intro-3");
+    expect(nextFreeSlug("", ["lesson"])).toBe("lesson-2");
   });
 });

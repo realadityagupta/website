@@ -137,3 +137,13 @@ export const lessonProgress = pgTable(
 );
 
 export type LessonProgress = typeof lessonProgress.$inferSelect;
+
+/**
+ * Fixed-window request counters for rate limiting (Plan.md, assumption 14).
+ * One row per bucket and client. Expired rows are pruned opportunistically.
+ */
+export const rateLimits = pgTable("rate_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
+  hits: integer("hits").notNull().default(0),
+});

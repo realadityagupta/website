@@ -173,7 +173,7 @@ export function MediaUpload({
           if (file && !busy) handleFile(file);
         }}
         className={cn(
-          "flex flex-col items-center justify-center gap-2 rounded-table border border-dashed px-6 py-8 text-center transition-colors",
+          "flex flex-col items-center justify-center gap-2 rounded-table border border-dashed px-6 py-8 text-center transition-colors focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 focus-within:ring-offset-background",
           dragging ? "border-signal bg-signal/10" : "border-input hover:border-line hover:bg-glass",
           busy && "pointer-events-none opacity-70",
         )}

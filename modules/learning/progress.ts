@@ -3,13 +3,6 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { lessonProgress } from "@/db/schema";
 
-/** A lesson counts as complete once 90% has been watched (Plan.md). */
-export const COMPLETE_AT = 0.9;
-
-export function reachedCompletion(positionSeconds: number, durationSeconds: number | undefined): boolean {
-  return Boolean(durationSeconds && durationSeconds > 0 && positionSeconds / durationSeconds >= COMPLETE_AT);
-}
-
 /**
  * Saves where the learner is. Completion only ever moves forward here:
  * rewatching a finished lesson updates the position but keeps it complete.

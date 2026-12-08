@@ -37,6 +37,7 @@ export async function getLessonAccess(viewer: Viewer, lessonId: string) {
       lessonId: lessons.id,
       courseId: lessons.courseId,
       isFreePreview: lessons.isFreePreview,
+      durationSeconds: lessons.durationSeconds,
       courseStatus: courses.status,
       filePath: mediaAssets.filePath,
     })
@@ -68,7 +69,19 @@ export async function getLessonPage(courseSlug: string, lessonSlug: string, view
   const [sectionRows, lessonRows] = await Promise.all([
     db.select().from(sections).where(eq(sections.courseId, course.id)).orderBy(asc(sections.position)),
     db
-      .select({ lesson: lessons, videoUrl: mediaAssets.url, filePath: mediaAssets.filePath })
+      // Sidebar columns only. Notes are fetched for the current lesson alone, below.
+      .select({
+        lesson: {
+          id: lessons.id,
+          slug: lessons.slug,
+          title: lessons.title,
+          summary: lessons.summary,
+          sectionId: lessons.sectionId,
+          isFreePreview: lessons.isFreePreview,
+          durationSeconds: lessons.durationSeconds,
+        },
+        videoUrl: mediaAssets.url,
+      })
       .from(lessons)
       .leftJoin(mediaAssets, eq(mediaAssets.id, lessons.videoAssetId))
       .where(eq(lessons.courseId, course.id))
@@ -94,7 +107,6 @@ export async function getLessonPage(courseSlug: string, lessonSlug: string, view
           slug: row.lesson.slug,
           title: row.lesson.title,
           summary: row.lesson.summary,
-          content: row.lesson.content,
           isFreePreview: row.lesson.isFreePreview,
           durationSeconds: row.lesson.durationSeconds,
           videoUrl: row.videoUrl,
@@ -111,9 +123,14 @@ export async function getLessonPage(courseSlug: string, lessonSlug: string, view
   const current = ordered[index];
   if (current.access.reason === "unavailable") return null;
 
+  // Locked lessons never load their notes at all.
+  const [notes] = current.access.allowed
+    ? await db.select({ content: lessons.content }).from(lessons).where(eq(lessons.id, current.id))
+    : [];
+
   return {
     course: { id: course.id, slug: course.slug, title: course.title, status: course.status },
-    lesson: current,
+    lesson: { ...current, content: notes?.content ?? "" },
     previous: ordered[index - 1] ?? null,
     next: ordered[index + 1] ?? null,
     sections: sectionRows.map((section) => ({

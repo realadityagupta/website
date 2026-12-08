@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "media:prune": "node --env-file=.env.local scripts/prune-media.mjs"
   },
   "dependencies": {
     "@imagekit/next": "^2.1.6",

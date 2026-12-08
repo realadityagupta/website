@@ -3,7 +3,8 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db/client";
 import { courses, lessons, mediaAssets, sections } from "@/db/schema";
-import { instructor, type CatalogCourse } from "@/content/catalog";
+import type { CatalogCourse } from "@/content/catalog";
+import { site } from "@/lib/site";
 import { imagekitEnv, imageUrl } from "@/lib/media/imagekit";
 import { levelLabels } from "@/modules/courses/validation";
 
@@ -52,11 +53,13 @@ export async function getPublishedCourses(): Promise<CatalogCourse[]> {
     format: "Self-paced",
     hours: row.seconds / 3600,
     lessons: row.lessonCount,
-    price: Math.round(row.priceCents / 100),
+    price: row.priceCents / 100,
     studentAvatars: [],
     thumbnailUrl: thumb(row.thumbnailUrl, 640),
     glyph: glyphFor(row.title),
-    instructor,
+    // Real courses never show the sample placeholders: only what's configured in lib/site.ts.
+    instructor: site.instructor,
+    guarantee: site.refundGuarantee,
   }));
 }
 
@@ -111,12 +114,13 @@ export async function getPublishedCourse(slug: string) {
     topic: course.topic || "General",
     level: levelLabels[course.level],
     format: "Self-paced",
-    price: Math.round(course.priceCents / 100),
+    price: course.priceCents / 100,
     hours: totalSeconds / 3600,
     lessonCount: lessonRows.length,
     thumbnailUrl: thumb(row.thumbnailUrl, 1280),
     glyph: glyphFor(course.title),
-    instructor,
+    instructor: site.instructor,
+    guarantee: site.refundGuarantee,
     isSample: false,
     preview: preview ? { id: preview.id, slug: preview.slug, title: preview.title, videoUrl: preview.videoUrl! } : null,
     sections: sectionRows.map((section) => ({

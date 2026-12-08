@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, desc, eq, gt, lt, max, ne, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, like, lt, max, ne, or, sql } from "drizzle-orm";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db/client";
@@ -12,6 +12,7 @@ import {
   fieldErrors,
   idSchema,
   lessonSchema,
+  nextFreeSlug,
   slugify,
   titleSchema,
   type CourseStatus,
@@ -188,25 +189,23 @@ export async function moveSection(sectionId: string, direction: "up" | "down"): 
 
 // --- Lessons ---------------------------------------------------------------
 
+/** One query for every slug that could clash, then pick the lowest free one. */
 async function uniqueLessonSlug(courseId: string, base: string, exceptId?: string) {
   const root = base || "lesson";
-  for (let n = 1; n < 100; n++) {
-    const candidate = n === 1 ? root : `${root}-${n}`;
-    const [taken] = await db
-      .select({ id: lessons.id })
-      .from(lessons)
-      .where(
-        and(
-          eq(lessons.courseId, courseId),
-          eq(lessons.slug, candidate),
-          exceptId ? ne(lessons.id, exceptId) : undefined,
-        ),
-      )
-      .limit(1);
-    if (!taken) return candidate;
-  }
-  throw new Error("Couldn't find a free lesson slug.");
+  const rows = await db
+    .select({ slug: lessons.slug })
+    .from(lessons)
+    .where(
+      and(
+        eq(lessons.courseId, courseId),
+        or(eq(lessons.slug, root), like(lessons.slug, `${root}-%`)),
+        exceptId ? ne(lessons.id, exceptId) : undefined,
+      ),
+    );
+  return nextFreeSlug(root, rows.map((row) => row.slug));
 }
+
+const SLUG_RACE = "Another lesson took that slug at the same moment. Save again.";
 
 export async function createLesson(sectionId: string, _state: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin();
@@ -217,16 +216,23 @@ export async function createLesson(sectionId: string, _state: FormState, formDat
   if (!section) return { message: "Section not found." };
 
   const [{ top }] = await db.select({ top: max(lessons.position) }).from(lessons).where(eq(lessons.sectionId, id));
-  const [lesson] = await db
-    .insert(lessons)
-    .values({
-      courseId: section.courseId,
-      sectionId: id,
-      title: title.data,
-      slug: await uniqueLessonSlug(section.courseId, slugify(title.data)),
-      position: (top ?? 0) + 1,
-    })
-    .returning({ id: lessons.id });
+  // The unique index is the real guard: if another save wins the race, report it instead of crashing.
+  let lesson: { id: string };
+  try {
+    [lesson] = await db
+      .insert(lessons)
+      .values({
+        courseId: section.courseId,
+        sectionId: id,
+        title: title.data,
+        slug: await uniqueLessonSlug(section.courseId, slugify(title.data)),
+        position: (top ?? 0) + 1,
+      })
+      .returning({ id: lessons.id });
+  } catch (error) {
+    if (isUniqueViolation(error)) return { errors: { title: SLUG_RACE } };
+    throw error;
+  }
   updateTag(CATALOG_TAG);
   redirect(`/admin/courses/${section.courseId}/lessons/${lesson.id}`);
 }
@@ -249,7 +255,12 @@ export async function updateLesson(lessonId: string, _state: FormState, formData
   if (slug !== parsed.data.slug && formData.get("slug")) {
     return { errors: { slug: "Another lesson in this course already uses this slug." } };
   }
-  await db.update(lessons).set({ ...parsed.data, slug }).where(eq(lessons.id, id));
+  try {
+    await db.update(lessons).set({ ...parsed.data, slug }).where(eq(lessons.id, id));
+  } catch (error) {
+    if (isUniqueViolation(error)) return { errors: { slug: SLUG_RACE } };
+    throw error;
+  }
   updateTag(CATALOG_TAG);
   refresh();
   return { ok: true, message: "Lesson saved." };

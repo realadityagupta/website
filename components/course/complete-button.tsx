@@ -27,7 +27,7 @@ export function CompleteButton({ lessonId, completed, signedIn }: { lessonId: st
 
   return (
     <div className="flex items-center gap-3">
-      <Button variant={optimistic ? "outline" : "primary"} onClick={toggle} disabled={pending} aria-pressed={optimistic}>
+      <Button variant={optimistic ? "outline" : "primary"} onClick={toggle} disabled={pending}>
         <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-none stroke-current stroke-2">
           <path d="m3 8.5 3.2 3L13 4.5" />
         </svg>

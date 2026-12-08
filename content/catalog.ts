@@ -8,6 +8,8 @@
  * The shape is what the LMS or database query should return.
  */
 
+import type { Instructor } from "@/lib/site";
+
 export type CatalogCourse = {
   id: string;
   slug: string;
@@ -32,7 +34,10 @@ export type CatalogCourse = {
   thumbnailUrl?: string;
   /** Two or three characters shown on the generated artwork. */
   glyph: string;
-  instructor: { name: string; bio: string; avatar: string };
+  /** Null hides the instructor. Real courses read it from lib/site.ts. */
+  instructor: Instructor | null;
+  /** Refund promise to show beside a paid course. Null or missing shows nothing. */
+  guarantee?: string | null;
   /** Placeholder course from this file, not from the database. */
   isSample?: boolean;
 };
@@ -205,4 +210,5 @@ const sampleCourses: CatalogCourse[] = [
   },
 ];
 
-export const catalogCourses: CatalogCourse[] = sampleCourses.map((course) => ({ ...course, isSample: true }));
+// The invented instructor and guarantee stay on the sample listings only.
+export const catalogCourses: CatalogCourse[] = sampleCourses.map((course) => ({ ...course, isSample: true, guarantee }));

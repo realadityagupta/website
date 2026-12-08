@@ -51,6 +51,7 @@ export function getSampleCourse(slug: string): CourseDetail | null {
     thumbnailUrl: course.thumbnailUrl,
     glyph: course.glyph,
     instructor: course.instructor,
+    guarantee: course.guarantee ?? null,
     isSample: true,
     preview: null,
     sections: sections.map((section, sectionIndex) => ({

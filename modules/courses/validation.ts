@@ -84,3 +84,14 @@ export function formatPrice(cents: number): string {
   if (cents === 0) return "Free";
   return `$${(cents / 100).toFixed(cents % 100 === 0 ? 0 : 2)}`;
 }
+
+/** Lowest free slug: "intro", then "intro-2", "intro-3"... given the slugs already taken. */
+export function nextFreeSlug(base: string, taken: Iterable<string>): string {
+  const root = base || "lesson";
+  const used = new Set(taken);
+  if (!used.has(root)) return root;
+  for (let n = 2; ; n++) {
+    const candidate = `${root}-${n}`;
+    if (!used.has(candidate)) return candidate;
+  }
+}

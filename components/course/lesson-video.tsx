@@ -55,6 +55,7 @@ export function LessonVideo({
   startAt = 0,
   completed = false,
   trackProgress,
+  autoPlay = false,
 }: {
   lessonId: string;
   src: string;
@@ -63,6 +64,8 @@ export function LessonVideo({
   startAt?: number;
   completed?: boolean;
   trackProgress: boolean;
+  /** Start playing at once. Use only after a click, e.g. the course trailer. */
+  autoPlay?: boolean;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -71,13 +74,16 @@ export function LessonVideo({
   useEffect(() => {
     latest.current = { startAt, completed, trackProgress, router };
   });
+  // The last position this component saved. It survives Next.js hiding and
+  // re-showing the page, when the server's startAt prop would be out of date.
+  const resumeRef = useRef<number | null>(null);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     let player: Player | null = null;
     let disposed = false;
-    let lastSaved = latest.current.startAt;
+    let lastSaved = resumeRef.current ?? latest.current.startAt;
     let completeSent = latest.current.completed;
     let completing = false;
     let settled = false;
@@ -88,6 +94,7 @@ export function LessonVideo({
       const duration = player.duration();
       if (!Number.isFinite(position)) return;
       lastSaved = position;
+      resumeRef.current = position;
       fetch("/api/progress", {
         method: "POST",
         keepalive: options.keepalive,
@@ -142,7 +149,7 @@ export function LessonVideo({
             return body;
           },
         },
-        { controls: true, fluid: true, preload: "metadata", playbackRates: [0.75, 1, 1.25, 1.5, 2] },
+        { controls: true, fluid: true, preload: "metadata", autoplay: autoPlay, playbackRates: [0.75, 1, 1.25, 1.5, 2] },
       );
       player.src({ src, info: { title, description: "" } });
 
@@ -152,7 +159,7 @@ export function LessonVideo({
       // Resume, unless the saved spot is right at the start or the end.
       player.one("loadedmetadata", () => {
         const duration = player?.duration() ?? 0;
-        const resumeAt = latest.current.startAt;
+        const resumeAt = resumeRef.current ?? latest.current.startAt;
         if (resumeAt > 5 && (!duration || resumeAt < duration - 10)) player?.currentTime(resumeAt);
       });
       player.on("timeupdate", () => {
@@ -178,7 +185,7 @@ export function LessonVideo({
       }
       container.replaceChildren();
     };
-  }, [lessonId, src, title, imagekitId]);
+  }, [lessonId, src, title, imagekitId, autoPlay]);
 
-  return <div ref={containerRef} className="lesson-video overflow-hidden rounded-table bg-black" aria-label={`Video: ${title}`} />;
+  return <div ref={containerRef} className="lesson-video overflow-hidden rounded-table bg-black" />;
 }

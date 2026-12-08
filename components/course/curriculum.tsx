@@ -23,19 +23,23 @@ export const formatMinutes = (seconds: number | null) =>
 function StateIcon({ lesson }: { lesson: CurriculumLesson }) {
   if (lesson.completed) {
     return (
-      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-signal text-primary-foreground" aria-label="Completed">
+      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-signal text-primary-foreground">
         <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3 fill-none stroke-current stroke-[2.5]">
           <path d="m3.5 8.5 3 3L12.5 5" />
         </svg>
+        <span className="sr-only">Completed:</span>
       </span>
     );
   }
   if (lesson.locked) {
     return (
-      <svg viewBox="0 0 16 16" aria-label="Locked" className="size-4 shrink-0 fill-none stroke-current stroke-[1.5] text-muted-foreground">
-        <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
-        <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
-      </svg>
+      <span className="shrink-0">
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="size-4 fill-none stroke-current stroke-[1.5] text-muted-foreground">
+          <rect x="3.5" y="7" width="9" height="6.5" rx="1.5" />
+          <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" />
+        </svg>
+        <span className="sr-only">Locked:</span>
+      </span>
     );
   }
   return (

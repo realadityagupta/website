@@ -2,10 +2,12 @@ import Link from "next/link";
 import { CourseThumb } from "@/components/catalog/course-thumb";
 import { ButtonLink } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/testimonial-card";
-import { formatLength, guarantee, type CatalogCourse } from "@/content/catalog";
+import { formatLength, type CatalogCourse } from "@/content/catalog";
 
+/** Dollars to a label: 0 -> "Free", 25 -> "$25", 19.99 -> "$19.99", 24.5 -> "$24.50". */
 export function formatPrice(price: number) {
-  return price === 0 ? "Free" : `$${price}`;
+  if (price === 0) return "Free";
+  return `$${Number.isInteger(price) ? price : price.toFixed(2)}`;
 }
 
 export function CourseCard({
@@ -93,13 +95,15 @@ export function CourseCard({
           {course.format}
         </p>
 
-        <div className="mt-4 flex items-center gap-2.5 border-t border-border pt-4">
-          <Avatar src={course.instructor.avatar} name={course.instructor.name} size={32} />
-          <p className="min-w-0 text-micro">
-            <span className="block font-medium">{course.instructor.name}</span>
-            <span className="block text-muted-foreground">{course.instructor.bio}</span>
-          </p>
-        </div>
+        {course.instructor && (
+          <div className="mt-4 flex items-center gap-2.5 border-t border-border pt-4">
+            <Avatar src={course.instructor.avatar} name={course.instructor.name} size={32} />
+            <p className="min-w-0 text-micro">
+              <span className="block font-medium">{course.instructor.name}</span>
+              <span className="block text-muted-foreground">{course.instructor.bio}</span>
+            </p>
+          </div>
+        )}
 
         <div className="mt-auto pt-5">
           <p className="flex items-baseline gap-2">
@@ -118,7 +122,7 @@ export function CourseCard({
               {isFree ? "Start Free" : "Enroll Now"}
             </ButtonLink>
           </div>
-          {!isFree && (
+          {!isFree && course.guarantee && (
             <p className="mt-3 flex items-center justify-center gap-1.5 text-micro text-muted-foreground">
               <svg
                 viewBox="0 0 16 16"
@@ -127,7 +131,7 @@ export function CourseCard({
               >
                 <path d="M8 1.5 2.5 3.5v4c0 3.4 2.3 5.8 5.5 7 3.2-1.2 5.5-3.6 5.5-7v-4zM5.5 8 7.3 9.8 10.7 6" />
               </svg>
-              {guarantee}
+              {course.guarantee}
             </p>
           )}
         </div>

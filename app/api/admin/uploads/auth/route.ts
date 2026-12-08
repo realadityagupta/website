@@ -1,6 +1,7 @@
 import { isAdmin } from "@/lib/auth/admin-access";
 import { getCurrentUser } from "@/lib/auth/user";
 import { createUploadAuth, imagekitEnv } from "@/lib/media/imagekit";
+import { clientKey, rateLimit, tooManyRequests } from "@/lib/rate-limit";
 
 const noStore = { "Cache-Control": "no-store" };
 
@@ -17,6 +18,9 @@ export async function POST() {
   if (!isAdmin(user)) {
     return Response.json({ error: "Only admins can upload files." }, { status: 403, headers: noStore });
   }
+  // An upload needs one signature; 30 a minute covers a busy admin, not a script.
+  const limit = await rateLimit("upload-auth", await clientKey(user.id), 30, 60);
+  if (!limit.ok) return tooManyRequests(limit.retryAfter);
   if (!imagekitEnv()) {
     return Response.json({ error: "Uploads aren't configured yet. Add the ImageKit keys." }, { status: 503, headers: noStore });
   }
