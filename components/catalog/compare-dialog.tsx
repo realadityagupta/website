@@ -3,13 +3,13 @@
 import type { ReactNode, RefObject } from "react";
 import { formatPrice } from "@/components/catalog/course-card";
 import { ButtonLink } from "@/components/ui/button";
-import type { CatalogCourse } from "@/content/catalog";
+import { formatLength, type CatalogCourse } from "@/content/catalog";
 
 const rows: { label: string; value: (course: CatalogCourse) => ReactNode }[] = [
   { label: "Outcome", value: (c) => c.outcome },
   { label: "Price", value: (c) => formatPrice(c.price) },
   { label: "Rating", value: (c) => (c.rating ? `${c.rating.score.toFixed(1)} of 5` : "None yet") },
-  { label: "Length", value: (c) => `${c.hours} hours` },
+  { label: "Length", value: (c) => formatLength(c.hours) },
   { label: "Lessons", value: (c) => c.lessons },
   { label: "Level", value: (c) => c.level },
   { label: "Format", value: (c) => c.format },
@@ -74,7 +74,7 @@ export function CompareDialog({
                 <td />
                 {courses.map((course) => (
                   <td key={course.id} className="px-3 pt-4">
-                    <ButtonLink href={`/courses/${course.slug}`} prefetch={false} size="sm">
+                    <ButtonLink href={`/courses/${course.slug}`} size="sm">
                       {course.price === 0 ? "Start Free" : "Enroll Now"}
                     </ButtonLink>
                   </td>

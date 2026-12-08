@@ -121,6 +121,11 @@ Added for this product:
 | `EngravedGlobe` | The line-engraved globe on its own, relit and spun by the cursor. Used by the hero and the sign-in screens | `ui/engraved-globe.tsx` |
 | `BurinHatch` | Page-opening statement with an engraved globe that follows the cursor. Landing hero only | `ui/hero-burin-hatch.tsx` |
 | `CourseCatalog` | Search, filters, course cards and compare. Reuse on the `/courses` page. See [COURSE_CATALOG.md](./COURSE_CATALOG.md) | `catalog/course-catalog.tsx` |
+| `Field`, `Input`, `Textarea`, `Select`, `Card` | Forms and grouped surfaces in working screens such as the admin | `ui/field.tsx` |
+| `Badge` | Small status labels, with a dot so status isn't colour alone | `ui/badge.tsx` |
+| `LessonVideo` | ImageKit's video player with server signing and progress saving | `course/lesson-video.tsx` |
+| `Curriculum`, `ProgressBar` | Course outline with progress, as an accordion or a compact sidebar list | `course/curriculum.tsx` |
+| `LessonNotes` | Lesson Markdown with highlighted code. Never renders raw HTML | `course/lesson-notes.tsx` |
 | `Marquee` | Endless scroll on either axis, pauses on hover | `ui/marquee.tsx` |
 | `TestimonialCard`, `Avatar` | Reviews and people | `ui/testimonial-card.tsx` |
 | `Disclosure` | Pill question rows that open into a card. Give rows the same `name` for one-at-a-time | `ui/disclosure.tsx` |

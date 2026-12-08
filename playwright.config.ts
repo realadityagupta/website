@@ -34,6 +34,13 @@ export default defineConfig({
       env: {
         NEON_AUTH_BASE_URL: `http://localhost:${FAKE_AUTH_PORT}/neondb/auth`,
         NEON_AUTH_COOKIE_SECRET: "playwright-only-cookie-secret-0123456789",
+        // grace@example.test is the fake Google user. Gil (GitHub) stays a student.
+        ADMIN_EMAILS: "grace@example.test",
+        // Uploads are tested separately. Leaving these empty checks the admin works without them.
+        IMAGEKIT_PUBLIC_KEY: "",
+        IMAGEKIT_PRIVATE_KEY: "",
+        IMAGEKIT_URL_ENDPOINT: "",
+        ...(process.env.TEST_DATABASE_URL ? { DATABASE_URL: process.env.TEST_DATABASE_URL } : {}),
       },
     },
   ],

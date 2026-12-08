@@ -7,7 +7,7 @@ export function CourseThumb({
   course,
   lit,
 }: {
-  course: CatalogCourse;
+  course: Pick<CatalogCourse, "thumbnailUrl" | "glyph">;
   lit: "left" | "right";
 }) {
   return (

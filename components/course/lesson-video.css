@@ -1,0 +1,29 @@
+/* Tints the ImageKit (Video.js) controls with the design system's mint signal. */
+.lesson-video .video-js {
+  font-family: var(--font-sans);
+  background-color: #000;
+}
+
+.lesson-video .video-js .vjs-play-progress,
+.lesson-video .video-js .vjs-volume-level {
+  background-color: var(--color-mint-300);
+}
+
+.lesson-video .video-js .vjs-big-play-button {
+  width: 4.5rem;
+  height: 4.5rem;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--color-mint-50);
+  color: var(--color-mint-900);
+  line-height: 4.5rem;
+  transform: translate(-50%, -50%);
+  top: 50%;
+  left: 50%;
+}
+
+.lesson-video .video-js:hover .vjs-big-play-button,
+.lesson-video .video-js .vjs-big-play-button:focus-visible {
+  background-color: var(--color-mint-200);
+}

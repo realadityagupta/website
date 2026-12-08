@@ -8,6 +8,8 @@
  * The shape is what the LMS or database query should return.
  */
 
+import type { Instructor } from "@/lib/site";
+
 export type CatalogCourse = {
   id: string;
   slug: string;
@@ -32,10 +34,23 @@ export type CatalogCourse = {
   thumbnailUrl?: string;
   /** Two or three characters shown on the generated artwork. */
   glyph: string;
-  instructor: { name: string; bio: string; avatar: string };
+  /** Null hides the instructor. Real courses read it from lib/site.ts. */
+  instructor: Instructor | null;
+  /** Refund promise to show beside a paid course. Null or missing shows nothing. */
+  guarantee?: string | null;
+  /** Placeholder course from this file, not from the database. */
+  isSample?: boolean;
 };
 
-const instructor = {
+/** 0.4 -> "24 min", 1 -> "1 hour", 18 -> "18 hours". */
+export function formatLength(hours: number): string {
+  if (hours <= 0) return "Length TBA";
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
+  const rounded = Math.round(hours);
+  return `${rounded} ${rounded === 1 ? "hour" : "hours"}`;
+}
+
+export const instructor = {
   name: "Alex Rivera",
   bio: "12 years building infrastructure in production.",
   avatar: "/avatars/instructor.svg",
@@ -43,7 +58,7 @@ const instructor = {
 
 export const guarantee = "30-day money-back guarantee";
 
-export const catalogCourses: CatalogCourse[] = [
+const sampleCourses: CatalogCourse[] = [
   {
     id: "c1",
     slug: "systems-rust",
@@ -194,3 +209,6 @@ export const catalogCourses: CatalogCourse[] = [
     instructor,
   },
 ];
+
+// The invented instructor and guarantee stay on the sample listings only.
+export const catalogCourses: CatalogCourse[] = sampleCourses.map((course) => ({ ...course, isSample: true, guarantee }));

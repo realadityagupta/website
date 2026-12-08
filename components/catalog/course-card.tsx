@@ -2,10 +2,12 @@ import Link from "next/link";
 import { CourseThumb } from "@/components/catalog/course-thumb";
 import { ButtonLink } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/testimonial-card";
-import { guarantee, type CatalogCourse } from "@/content/catalog";
+import { formatLength, type CatalogCourse } from "@/content/catalog";
 
+/** Dollars to a label: 0 -> "Free", 25 -> "$25", 19.99 -> "$19.99", 24.5 -> "$24.50". */
 export function formatPrice(price: number) {
-  return price === 0 ? "Free" : `$${price}`;
+  if (price === 0) return "Free";
+  return `$${Number.isInteger(price) ? price : price.toFixed(2)}`;
 }
 
 export function CourseCard({
@@ -21,13 +23,14 @@ export function CourseCard({
   compareDisabled: boolean;
   onToggleCompare: () => void;
 }) {
-  const previewHref = `/courses/${course.slug}/preview`;
+  const courseHref = `/courses/${course.slug}`;
+  const previewHref = `${courseHref}#preview`;
   const isFree = course.price === 0;
 
   return (
     <article className="group/card flex flex-col overflow-hidden rounded-[10px] border border-border bg-card transition-colors duration-300 ease-soft hover:border-line">
       <div className="relative">
-        <Link href={previewHref} prefetch={false} aria-label={`Free preview of ${course.title}`}>
+        <Link href={courseHref} aria-label={course.title}>
           <CourseThumb course={course} lit={index % 2 === 0 ? "left" : "right"} />
           <span
             aria-hidden="true"
@@ -61,7 +64,11 @@ export function CourseCard({
       </div>
 
       <div className="flex flex-1 flex-col p-5">
-        <h3 className="text-heading">{course.title}</h3>
+        <h3 className="text-heading">
+          <Link href={courseHref} className="hover:underline">
+            {course.title}
+          </Link>
+        </h3>
         <p className="mt-2 text-caption text-muted-foreground">{course.outcome}</p>
 
         <div className="mt-4 flex items-center justify-between gap-3">
@@ -84,17 +91,19 @@ export function CourseCard({
         </div>
 
         <p className="mt-3 text-micro text-muted-foreground">
-          {course.hours} hours &bull; {course.lessons} lessons &bull; {course.level} &bull;{" "}
+          {formatLength(course.hours)} &bull; {course.lessons} {course.lessons === 1 ? "lesson" : "lessons"} &bull; {course.level} &bull;{" "}
           {course.format}
         </p>
 
-        <div className="mt-4 flex items-center gap-2.5 border-t border-border pt-4">
-          <Avatar src={course.instructor.avatar} name={course.instructor.name} size={32} />
-          <p className="min-w-0 text-micro">
-            <span className="block font-medium">{course.instructor.name}</span>
-            <span className="block text-muted-foreground">{course.instructor.bio}</span>
-          </p>
-        </div>
+        {course.instructor && (
+          <div className="mt-4 flex items-center gap-2.5 border-t border-border pt-4">
+            <Avatar src={course.instructor.avatar} name={course.instructor.name} size={32} />
+            <p className="min-w-0 text-micro">
+              <span className="block font-medium">{course.instructor.name}</span>
+              <span className="block text-muted-foreground">{course.instructor.bio}</span>
+            </p>
+          </div>
+        )}
 
         <div className="mt-auto pt-5">
           <p className="flex items-baseline gap-2">
@@ -106,14 +115,14 @@ export function CourseCard({
             )}
           </p>
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <ButtonLink href={previewHref} prefetch={false} variant="outline" size="sm">
+            <ButtonLink href={previewHref} variant="outline" size="sm">
               Free Preview
             </ButtonLink>
-            <ButtonLink href={`/courses/${course.slug}`} prefetch={false} size="sm">
+            <ButtonLink href={courseHref} size="sm">
               {isFree ? "Start Free" : "Enroll Now"}
             </ButtonLink>
           </div>
-          {!isFree && (
+          {!isFree && course.guarantee && (
             <p className="mt-3 flex items-center justify-center gap-1.5 text-micro text-muted-foreground">
               <svg
                 viewBox="0 0 16 16"
@@ -122,7 +131,7 @@ export function CourseCard({
               >
                 <path d="M8 1.5 2.5 3.5v4c0 3.4 2.3 5.8 5.5 7 3.2-1.2 5.5-3.6 5.5-7v-4zM5.5 8 7.3 9.8 10.7 6" />
               </svg>
-              {guarantee}
+              {course.guarantee}
             </p>
           )}
         </div>
