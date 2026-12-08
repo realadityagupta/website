@@ -33,9 +33,19 @@ export type CatalogCourse = {
   /** Two or three characters shown on the generated artwork. */
   glyph: string;
   instructor: { name: string; bio: string; avatar: string };
+  /** Placeholder course from this file, not from the database. */
+  isSample?: boolean;
 };
 
-const instructor = {
+/** 0.4 -> "24 min", 1 -> "1 hour", 18 -> "18 hours". */
+export function formatLength(hours: number): string {
+  if (hours <= 0) return "Length TBA";
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
+  const rounded = Math.round(hours);
+  return `${rounded} ${rounded === 1 ? "hour" : "hours"}`;
+}
+
+export const instructor = {
   name: "Alex Rivera",
   bio: "12 years building infrastructure in production.",
   avatar: "/avatars/instructor.svg",
@@ -43,7 +53,7 @@ const instructor = {
 
 export const guarantee = "30-day money-back guarantee";
 
-export const catalogCourses: CatalogCourse[] = [
+const sampleCourses: CatalogCourse[] = [
   {
     id: "c1",
     slug: "systems-rust",
@@ -194,3 +204,5 @@ export const catalogCourses: CatalogCourse[] = [
     instructor,
   },
 ];
+
+export const catalogCourses: CatalogCourse[] = sampleCourses.map((course) => ({ ...course, isSample: true }));

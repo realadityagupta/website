@@ -8,6 +8,7 @@ export type CurrentUser = {
   name: string;
   email: string;
   image: string | null;
+  emailVerified: boolean;
 };
 
 /**
@@ -21,7 +22,13 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const { data } = await auth.getSession();
   const user = data?.user;
   if (!user) return null;
-  return { id: user.id, name: user.name, email: user.email, image: user.image ?? null };
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    image: user.image ?? null,
+    emailVerified: Boolean(user.emailVerified),
+  };
 }
 
 /** Like getCurrentUser, but sends signed-out visitors to the sign-in page. */

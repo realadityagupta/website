@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
+      // Course thumbnails from ImageKit.
+      { protocol: "https", hostname: "ik.imagekit.io" },
     ],
   },
   partialPrefetching: true,

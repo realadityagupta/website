@@ -15,8 +15,8 @@ const BASE = "/neondb/auth";
 const COOKIE = "__Secure-neon-auth";
 
 const users = {
-  google: { id: "user-google", name: "Grace Google", email: "grace@example.test" },
-  github: { id: "user-github", name: "Gil Hubbard", email: "gil@example.test" },
+  google: { id: "0b3c6a52-6f0e-4c1d-9b8a-1f2e3d4c5b6a", name: "Grace Google", email: "grace@example.test" },
+  github: { id: "7d9e8f10-2a3b-4c5d-8e6f-7a8b9c0d1e2f", name: "Gil Hubbard", email: "gil@example.test" },
 };
 
 const verifiers = new Map(); // verifier -> { provider, challenge }

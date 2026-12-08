@@ -60,3 +60,26 @@
     }
   }
 }
+
+/* Shiki's css-variables theme, mapped to the design system's code tokens. */
+.lesson-notes {
+  --shiki-foreground: var(--code-text);
+  --shiki-background: var(--code-bg);
+  --shiki-token-keyword: var(--code-keyword);
+  --shiki-token-string: var(--code-string);
+  --shiki-token-string-expression: var(--code-string);
+  --shiki-token-comment: var(--code-comment);
+  --shiki-token-function: var(--code-function);
+  --shiki-token-constant: var(--code-number);
+  --shiki-token-parameter: var(--code-type);
+  --shiki-token-punctuation: var(--code-text);
+  --shiki-token-link: var(--code-keyword);
+}
+
+/* Code inside a highlighted block isn't inline code: drop the inline chip styling. */
+.lesson-notes pre code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+}
