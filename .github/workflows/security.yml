@@ -1,0 +1,31 @@
+name: Security scan
+on: [pull_request]
+
+# Read-only token: this job only checks code.
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+        # The build prerenders the catalog, so it needs a real database: add
+        # DATABASE_URL (a read-only Neon branch is enough) under Settings >
+        # Secrets and variables > Actions. Auth is never called during the
+        # build, so its config check only needs well-formed placeholders.
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          NEON_AUTH_BASE_URL: http://127.0.0.1:1/neondb/auth
+          NEON_AUTH_COOKIE_SECRET: ci-build-placeholder-not-a-real-secret-0123
+      - run: npm audit --audit-level=high
+      - uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env: { GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: pip install semgrep && semgrep scan --config auto --error

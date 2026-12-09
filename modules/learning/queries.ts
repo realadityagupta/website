@@ -1,25 +1,18 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { cache } from "react";
 import { db } from "@/db/client";
 import { courses, lessonProgress, lessons, mediaAssets, sections } from "@/db/schema";
 import { isAdmin } from "@/lib/auth/admin-access";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth/user";
 import { decideLessonAccess, type LessonAccess } from "@/modules/access/lesson-access";
+import { ownsCourse } from "@/modules/payments/entitlements";
 import { idSchema } from "@/modules/courses/validation";
 
 // Per-viewer reads. Never cached: they depend on who is asking.
 
-/**
- * Whether the user holds an entitlement for this course. Payments and the
- * entitlements table (Plan.md, Phase 4) don't exist yet, so nobody owns a
- * course and only admins and free previews unlock lessons. Replace this body
- * when entitlements land; every caller already goes through it.
- */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars -- kept so callers already pass what entitlements will need
-export async function ownsCourse(_userId: string, _courseId: string): Promise<boolean> {
-  return false;
-}
+// Entitlements decide ownership; re-exported so lesson code has one import.
+export { ownsCourse } from "@/modules/payments/entitlements";
 
 export type Viewer = { user: CurrentUser | null; isAdmin: boolean };
 
@@ -39,6 +32,7 @@ export async function getLessonAccess(viewer: Viewer, lessonId: string) {
       isFreePreview: lessons.isFreePreview,
       durationSeconds: lessons.durationSeconds,
       courseStatus: courses.status,
+      coursePriceCents: courses.priceCents,
       filePath: mediaAssets.filePath,
     })
     .from(lessons)
@@ -47,7 +41,13 @@ export async function getLessonAccess(viewer: Viewer, lessonId: string) {
     .where(eq(lessons.id, lessonId));
   if (!row) return null;
   const owns = viewer.user ? await ownsCourse(viewer.user.id, row.courseId) : false;
-  const access = decideLessonAccess({ isAdmin: viewer.isAdmin, courseStatus: row.courseStatus, isFreePreview: row.isFreePreview, ownsCourse: owns });
+  const access = decideLessonAccess({
+    isAdmin: viewer.isAdmin,
+    courseStatus: row.courseStatus,
+    isFreePreview: row.isFreePreview,
+    isFreeCourse: row.coursePriceCents === 0,
+    ownsCourse: owns,
+  });
   return { ...row, access };
 }
 
@@ -100,6 +100,7 @@ export async function getLessonPage(courseSlug: string, lessonSlug: string, view
           isAdmin: viewer.isAdmin,
           courseStatus: course.status,
           isFreePreview: row.lesson.isFreePreview,
+          isFreeCourse: course.priceCents === 0,
           ownsCourse: owns,
         });
         return {
@@ -145,3 +146,77 @@ export async function getLessonPage(courseSlug: string, lessonSlug: string, view
 }
 
 export type LessonPageData = NonNullable<Awaited<ReturnType<typeof getLessonPage>>>;
+
+export type LibraryProgress = {
+  completed: number;
+  total: number;
+  ratio: number;
+  started: boolean;
+  /** Where Continue goes: the lesson in progress, else the next unfinished one, else the first. */
+  next: { slug: string; title: string } | null;
+};
+
+/** Progress and the next lesson for each of the given courses, in one query. */
+export async function getLibraryProgress(userId: string, courseIds: string[]): Promise<Map<string, LibraryProgress>> {
+  const result = new Map<string, LibraryProgress>();
+  if (courseIds.length === 0) return result;
+
+  const rows = await db
+    .select({
+      courseId: lessons.courseId,
+      slug: lessons.slug,
+      title: lessons.title,
+      completedAt: lessonProgress.completedAt,
+      lastWatchedAt: lessonProgress.lastWatchedAt,
+    })
+    .from(lessons)
+    .innerJoin(sections, eq(sections.id, lessons.sectionId))
+    .leftJoin(lessonProgress, and(eq(lessonProgress.lessonId, lessons.id), eq(lessonProgress.userId, userId)))
+    .where(inArray(lessons.courseId, courseIds))
+    .orderBy(asc(sections.position), asc(lessons.position));
+
+  const byCourse = Map.groupBy(rows, (row) => row.courseId);
+  for (const [courseId, list] of byCourse) {
+    const completed = list.filter((row) => row.completedAt).length;
+    const watched = list.filter((row) => row.lastWatchedAt);
+    const last = watched.reduce<(typeof list)[number] | null>(
+      (latest, row) => (!latest || row.lastWatchedAt! > latest.lastWatchedAt! ? row : latest),
+      null,
+    );
+    const lastIndex = last ? list.indexOf(last) : -1;
+    const next =
+      (last && !last.completedAt ? last : null) ??
+      list.slice(lastIndex + 1).find((row) => !row.completedAt) ??
+      list.find((row) => !row.completedAt) ??
+      list[0] ??
+      null;
+    result.set(courseId, {
+      completed,
+      total: list.length,
+      ratio: list.length ? completed / list.length : 0,
+      started: watched.length > 0,
+      next: next ? { slug: next.slug, title: next.title } : null,
+    });
+  }
+  return result;
+}
+
+/** The lesson this learner watched most recently, in a published course, with that course's progress. */
+export async function getContinueLesson(userId: string) {
+  const [last] = await db
+    .select({ courseId: lessonProgress.courseId, courseSlug: courses.slug, courseTitle: courses.title })
+    .from(lessonProgress)
+    .innerJoin(courses, eq(courses.id, lessonProgress.courseId))
+    .where(and(eq(lessonProgress.userId, userId), eq(courses.status, "PUBLISHED")))
+    .orderBy(desc(lessonProgress.lastWatchedAt))
+    .limit(1);
+  if (!last) return null;
+  const progress = (await getLibraryProgress(userId, [last.courseId])).get(last.courseId);
+  if (!progress?.next || progress.ratio >= 1) return null;
+  return {
+    courseTitle: last.courseTitle,
+    lessonTitle: progress.next.title,
+    href: `/courses/${last.courseSlug}/lessons/${progress.next.slug}`,
+    ratio: progress.ratio,
+  };
+}

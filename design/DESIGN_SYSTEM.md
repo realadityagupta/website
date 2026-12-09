@@ -64,6 +64,11 @@ Always check new work in both themes.
 | `field-page` | Vertical wash behind the top of a page. Put on the page wrapper with `bg-no-repeat`, `grain`, `relative`, `isolate` and `overflow-clip` |
 | `glow` | Soft ambient light behind a section. Set it with `Section`'s `glow` prop, alternating sides down the page |
 | `field-corner-left`, `field-corner-right` | Small contained art only, such as thumbnails |
+| `surface-card` | The one card surface: card fill, hairline, layered `--shadow-card`, lifts 4px on hover to `--shadow-card-hover`. Use `rounded-2xl` with it |
+| `spotlight` | A soft light that follows the cursor across a card. Needs `trackSpotlight` on `onPointerMove`, or use `<Spotlight>` |
+| `reveal` | Rises into view on first scroll. Use through `<Reveal>`; stagger rows with `delay` in steps of about 90ms |
+
+Cards follow one recipe: `surface-card` + `spotlight`, an `IconChip` or topic icon as the mark, a small mono label, a large title, at most two lines of muted text, and one primary action. Motion is off for reduced-motion users (globals.css).
 
 Use `overflow-clip`, not `overflow-hidden`, on the page wrapper, because `hidden` stops sticky elements working.
 
@@ -118,6 +123,11 @@ Added for this product:
 | `CodeWindow`, `Tok` | All code display | `ui/code-window.tsx` |
 | `Brand` | Logo and name | `ui/brand.tsx` |
 | `ThemeToggle` | Dark and light switch | `ui/theme-toggle.tsx` |
+| `Library` | Signed-in learner's courses above the catalog: wide cards with progress ring, next lesson, one action | `landing/library.tsx` |
+| `PlanFinder` | Two questions, live prices, the cheapest plan with animated cost bars, and "Every plan includes" | `landing/plan-finder.tsx` |
+| `Spotlight`, `Reveal` | The card surface with cursor light, and the scroll reveal | `ui/motion.tsx` |
+| `IconChip` | Rounded square holding a 24px line icon: the mark on steps and feature cards | `ui/icon-chip.tsx` |
+| `TopicIcon` | Line icon picked from a course's topic and title (systems, network, server, database, browser, tooling, code) | `catalog/topic-icon.tsx` |
 | `EngravedGlobe` | The line-engraved globe on its own, relit and spun by the cursor. Used by the hero and the sign-in screens | `ui/engraved-globe.tsx` |
 | `BurinHatch` | Page-opening statement with an engraved globe that follows the cursor. Landing hero only | `ui/hero-burin-hatch.tsx` |
 | `CourseCatalog` | Search, filters, course cards and compare. Reuse on the `/courses` page. See [COURSE_CATALOG.md](./COURSE_CATALOG.md) | `catalog/course-catalog.tsx` |

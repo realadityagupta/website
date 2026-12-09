@@ -16,6 +16,11 @@ const items = [
     label: "Courses",
     icon: <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H20v14H5.5A1.5 1.5 0 0 0 4 19.5zM4 19.5A1.5 1.5 0 0 0 5.5 21H20M8 8h8" />,
   },
+  {
+    href: "/admin/pricing",
+    label: "Pricing",
+    icon: <path d="M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3" />,
+  },
 ];
 
 const isActive = (href: string, pathname: string | null) =>

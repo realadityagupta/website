@@ -27,14 +27,14 @@ export function SubmitButton({
 export function FormMessage({ state }: { state: FormState }) {
   if (state.ok && state.message) {
     return (
-      <p role="status" className="text-caption text-signal">
+      <p role="status" className="min-w-0 break-words text-caption text-signal">
         {state.message}
       </p>
     );
   }
   if (!state.ok && state.message) {
     return (
-      <p role="alert" className="text-caption text-destructive">
+      <p role="alert" className="min-w-0 break-words text-caption text-destructive">
         {state.message}
       </p>
     );

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Suspense } from "react";
+import { NoticeBanner } from "@/components/payments/notice-banner";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -25,8 +27,11 @@ export const metadata: Metadata = {
   description: site.description,
 };
 
-/* Applies a saved light theme before first paint, so dark-first never flashes. */
-const themeScript = `try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
+/*
+ * Before first paint: applies a saved light theme, so dark-first never flashes,
+ * and marks that JS runs, so scroll reveals only hide content when they can show it.
+ */
+const themeScript = `document.documentElement.dataset.js="";try{if(localStorage.getItem("theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -39,7 +44,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <Suspense>
+          <NoticeBanner />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }

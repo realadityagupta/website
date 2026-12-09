@@ -2,6 +2,10 @@ import { defineConfig } from "@playwright/test";
 
 const APP_PORT = 3100;
 const FAKE_AUTH_PORT = 3101;
+const FAKE_POLAR_PORT = 3102;
+// Test-only secrets for the fake Polar server. Never real values.
+const POLAR_WEBHOOK_SECRET = "fake-webhook-signing-value-for-playwright";
+const CRON_SECRET = "playwright-only-cron-secret";
 
 /*
  * Runs a production build of the app against tests/e2e/fake-neon-auth.mjs, so
@@ -27,6 +31,12 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
+      command: "node tests/e2e/fake-polar.mjs",
+      url: `http://localhost:${FAKE_POLAR_PORT}/health`,
+      env: { FAKE_POLAR_PORT: String(FAKE_POLAR_PORT), APP_URL: `http://localhost:${APP_PORT}`, POLAR_WEBHOOK_SECRET },
+      reuseExistingServer: false,
+    },
+    {
       command: `npm run build && npx next start -p ${APP_PORT}`,
       url: `http://localhost:${APP_PORT}/auth/sign-in`,
       timeout: 240_000,
@@ -40,6 +50,11 @@ export default defineConfig({
         IMAGEKIT_PUBLIC_KEY: "",
         IMAGEKIT_PRIVATE_KEY: "",
         IMAGEKIT_URL_ENDPOINT: "",
+        // Payments go to tests/e2e/fake-polar.mjs, never to Polar.
+        POLAR_ACCESS_TOKEN: "playwright_fake_token",
+        POLAR_API_URL: `http://localhost:${FAKE_POLAR_PORT}`,
+        POLAR_WEBHOOK_SECRET,
+        CRON_SECRET,
         ...(process.env.TEST_DATABASE_URL ? { DATABASE_URL: process.env.TEST_DATABASE_URL } : {}),
       },
     },

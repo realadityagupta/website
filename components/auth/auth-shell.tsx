@@ -29,10 +29,10 @@ export function AuthShell({ eyebrow, children }: { eyebrow: string; children: Re
 
       <main
         ref={mainRef}
-        className="frame grid flex-1 grid-cols-1 items-center gap-12 py-10 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-16"
+        className="frame grid flex-1 grid-cols-1 content-center items-center gap-12 py-10 lg:grid-cols-2 lg:gap-20 lg:py-6"
       >
         <div className="order-2 lg:order-1">
-          <div className="relative mx-auto aspect-square w-full max-w-72 animate-rise sm:max-w-96 lg:max-w-136 [animation-delay:150ms]">
+          <div className="relative mx-auto aspect-square w-full max-w-64 animate-rise sm:max-w-80 lg:max-w-[min(30rem,60vh)] [animation-delay:150ms]">
             <span
               aria-hidden="true"
               className="absolute -inset-[12%] -z-10 animate-breathe bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--field-glow)_30%,transparent),transparent)]"
@@ -46,7 +46,7 @@ export function AuthShell({ eyebrow, children }: { eyebrow: string; children: Re
             <EngravedGlobe trackRef={mainRef} className="size-full text-on-page" />
           </div>
 
-          <ul className="mx-auto mt-10 grid max-w-136 gap-3 text-caption text-on-page-muted sm:grid-cols-3 sm:gap-6">
+          <ul className="mx-auto mt-10 grid max-w-120 gap-3 text-caption text-on-page-muted sm:grid-cols-3 sm:gap-6">
             {benefits.map((benefit, index) => (
               <li
                 key={benefit}
@@ -60,7 +60,7 @@ export function AuthShell({ eyebrow, children }: { eyebrow: string; children: Re
           </ul>
         </div>
 
-        <div className="order-1 w-full max-w-md animate-rise justify-self-center rounded-table border border-border bg-card/80 p-6 shadow-[0_40px_120px_-40px_rgb(0_0_0/0.55)] backdrop-blur-xl md:p-10 lg:order-2 lg:justify-self-end">
+        <div className="order-1 w-full max-w-sm animate-rise justify-self-center rounded-table border border-border bg-card/80 p-6 shadow-[0_40px_120px_-40px_rgb(0_0_0/0.55)] backdrop-blur-xl md:p-8 lg:order-2">
           <Eyebrow className="text-muted-foreground">{eyebrow}</Eyebrow>
           {children}
         </div>

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { authClient } from "@/lib/auth/client";
 
-export function SignOutButton() {
+export function SignOutButton({ className }: { className?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -27,7 +27,7 @@ export function SignOutButton() {
   }
 
   return (
-    <div>
+    <div className={className}>
       <Button variant="outline" onClick={signOut} disabled={pending} className="w-full">
         {pending ? "Signing Out…" : "Sign Out"}
       </Button>

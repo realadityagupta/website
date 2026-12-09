@@ -4,13 +4,15 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { formatPrice } from "@/components/catalog/course-card";
 import { CourseThumb } from "@/components/catalog/course-thumb";
+import { TopicIcon } from "@/components/catalog/topic-icon";
 import { Curriculum } from "@/components/course/curriculum";
 import { LearnerActions, LearnerCurriculum, LearnerProgress, staticCurriculum } from "@/components/course/learner";
 import { Trailer } from "@/components/course/trailer";
 import { SiteFooter } from "@/components/landing/closing";
 import { SiteHeader } from "@/components/landing/hero";
 import { ButtonLink } from "@/components/ui/button";
-import { Card } from "@/components/ui/field";
+import { IconChip } from "@/components/ui/icon-chip";
+import { Reveal, Spotlight } from "@/components/ui/motion";
 import { Accent, Eyebrow, Section } from "@/components/ui/section";
 import { Avatar } from "@/components/ui/testimonial-card";
 import { formatLength } from "@/content/catalog";
@@ -29,33 +31,26 @@ export async function generateMetadata({ params }: PageProps<"/courses/[slug]">)
 
 const updatedFormat = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
 
-function Icon({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 shrink-0 fill-none stroke-current stroke-[1.5] text-signal">
-      <path d={d} />
-    </svg>
-  );
-}
-
 function Includes({ course }: { course: CourseDetail }) {
-  const previews = course.sections.flatMap((section) => section.lessons).filter((lesson) => lesson.isFreePreview).length;
   const items = [
-    course.hours > 0 && { icon: "M8 5v14l11-7z", text: `${formatLength(course.hours)} of video` },
-    course.lessonCount > 0 && { icon: "M4 6h16M4 12h16M4 18h10", text: `${course.lessonCount} ${course.lessonCount === 1 ? "lesson" : "lessons"}` },
     { icon: "M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4", text: "Written notes with highlighted code" },
     { icon: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0", text: "Progress saved, resume anywhere" },
-    previews > 0 && { icon: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6", text: `${previews} free preview ${previews === 1 ? "lesson" : "lessons"}` },
     { icon: "M5 4h14v12H5zM2 20h20", text: "Watch on phone, tablet or desktop" },
-  ].filter(Boolean) as { icon: string; text: string }[];
+    { icon: "M4 12.5 9 17.5 20 6.5", text: course.price === 0 ? "Free, no payment needed" : "One payment, no expiry" },
+  ];
 
   return (
-    <div className="mt-6 border-t border-border pt-5">
-      <p className="text-caption font-medium">This course includes</p>
-      <ul className="mt-3 space-y-2.5 text-caption text-muted-foreground">
-        {items.map((item) => (
-          <li key={item.text} className="flex items-center gap-2.5">
-            <Icon d={item.icon} />
-            {item.text}
+    <div className="mt-10">
+      <p className="text-caption font-medium text-on-page">This course includes</p>
+      <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+        {items.map((item, index) => (
+          <li key={item.text}>
+            <Reveal delay={index * 70} className="flex items-center gap-3.5 text-caption text-on-page-muted">
+              <IconChip className="size-10 text-on-page-accent">
+                <path d={item.icon} />
+              </IconChip>
+              {item.text}
+            </Reveal>
           </li>
         ))}
       </ul>
@@ -63,18 +58,39 @@ function Includes({ course }: { course: CourseDetail }) {
   );
 }
 
+/** Four headline numbers as small lit cards. Unknown values are left out. */
+function Stats({ course }: { course: CourseDetail }) {
+  const previews = course.sections.flatMap((section) => section.lessons).filter((lesson) => lesson.isFreePreview).length;
+  const stats = [
+    { label: course.lessonCount === 1 ? "Lesson" : "Lessons", value: String(course.lessonCount), icon: "M4 6h16M4 12h16M4 18h10" },
+    course.hours > 0 && { label: "Of video", value: formatLength(course.hours), icon: "M8 5v14l11-7z" },
+    { label: "Level", value: course.level, icon: "M4 20V14M10 20V9M16 20V4" },
+    previews > 0 && { label: previews === 1 ? "Free preview" : "Free previews", value: String(previews), icon: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6" },
+  ].filter(Boolean) as { label: string; value: string; icon: string }[];
+
+  return (
+    <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {stats.map((stat, index) => (
+        <li key={stat.label}>
+          <Reveal delay={index * 80} className="h-full">
+            <Spotlight className="h-full rounded-2xl p-4">
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-[1.5] text-signal" strokeLinecap="round" strokeLinejoin="round">
+                <path d={stat.icon} />
+              </svg>
+              <p className="mt-4 text-[1.5rem] leading-none tracking-[-0.03em]">{stat.value}</p>
+              <p className="mt-1.5 text-micro text-muted-foreground">{stat.label}</p>
+            </Spotlight>
+          </Reveal>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
   const course = await findCourse((await params).slug);
   if (!course) notFound();
   const playerId = imagekitId();
-
-  const facts = [
-    course.level,
-    course.lessonCount > 0 && `${course.lessonCount} ${course.lessonCount === 1 ? "lesson" : "lessons"}`,
-    course.hours > 0 && formatLength(course.hours),
-    course.format,
-    course.updatedAt && `Updated ${updatedFormat.format(course.updatedAt)}`,
-  ].filter(Boolean);
 
   return (
     <>
@@ -85,16 +101,19 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
             <span aria-hidden="true" className="mx-2">/</span>
             <span>{course.topic}</span>
           </nav>
-          <Eyebrow className="mt-8 text-on-page">{course.isSample ? "Sample Course" : course.topic}</Eyebrow>
-          <h1 className="mt-5 text-title text-on-page">{course.title}</h1>
+          <div className="mt-8 flex items-center gap-4">
+            <span className="grid size-14 place-items-center rounded-2xl border border-on-page/20 bg-background/30 text-on-page-accent shadow-(--shadow-card) backdrop-blur-md">
+              <TopicIcon topic={course.topic} title={course.title} className="size-7" />
+            </span>
+            <p className="font-mono text-micro tracking-[0.18em] text-on-page-muted uppercase">
+              {course.isSample ? "Sample Course" : course.topic}
+              {course.updatedAt && <span className="block">Updated {updatedFormat.format(course.updatedAt)}</span>}
+            </p>
+          </div>
+          <h1 className="mt-6 text-title text-balance text-on-page">{course.title}</h1>
           {course.outcome && <p className="mt-5 max-w-[48ch] text-lead text-on-page-muted">{course.outcome}</p>}
-          <ul className="mt-6 flex flex-wrap gap-2">
-            {facts.map((fact) => (
-              <li key={String(fact)} className="rounded-full border border-on-page/25 px-3 py-1 text-micro text-on-page">
-                {fact}
-              </li>
-            ))}
-          </ul>
+          <Stats course={course} />
+          <Includes course={course} />
           {course.instructor && (
             <div className="mt-8 flex items-center gap-3">
               <Avatar src={course.instructor.avatar} name={course.instructor.name} size={44} />
@@ -106,7 +125,7 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
           )}
         </div>
 
-        <Card className="h-fit animate-rise overflow-hidden p-0 md:p-0 [animation-delay:120ms] lg:sticky lg:top-6">
+        <Spotlight className="h-fit animate-rise overflow-hidden rounded-2xl shadow-(--shadow-card-hover) [animation-delay:120ms] lg:sticky lg:top-6">
           {course.preview && playerId ? (
             <Trailer
               lessonId={course.preview.id}
@@ -119,7 +138,7 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
           ) : (
             <CourseThumb course={course} lit="left" />
           )}
-          <div className="p-6">
+          <div className="p-6 md:p-7">
             <p className="text-display leading-none">{formatPrice(course.price)}</p>
             <p className="mt-1 text-caption text-muted-foreground">
               {course.price === 0 ? "No payment needed" : "One payment. Yours to keep."}
@@ -128,7 +147,7 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
               <Suspense
                 fallback={
                   <div className="grid gap-2.5">
-                    <ButtonLink href="/#licenses">Enroll Now</ButtonLink>
+                    <ButtonLink href="#curriculum">See What&apos;s Inside</ButtonLink>
                     <ButtonLink href="#curriculum" variant="outline">See the Curriculum</ButtonLink>
                   </div>
                 }
@@ -139,9 +158,8 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
             {course.price > 0 && course.guarantee && (
               <p className="mt-4 text-center text-micro text-muted-foreground">{course.guarantee}</p>
             )}
-            <Includes course={course} />
           </div>
-        </Card>
+        </Spotlight>
       </section>
 
       <Suspense>
@@ -163,7 +181,7 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
               </div>
             )}
             {course.instructor && (
-              <Card className="mt-10">
+              <Spotlight className="mt-10 rounded-2xl p-6">
                 <p className="text-micro text-muted-foreground">Your Instructor</p>
                 <div className="mt-4 flex items-center gap-4">
                   <Avatar src={course.instructor.avatar} name={course.instructor.name} size={56} />
@@ -172,7 +190,7 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
                     <p className="text-caption text-muted-foreground">{course.instructor.bio}</p>
                   </div>
                 </div>
-              </Card>
+              </Spotlight>
             )}
           </div>
           <div>

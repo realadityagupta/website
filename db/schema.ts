@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -14,6 +15,12 @@ import {
 export const courseStatus = pgEnum("course_status", ["DRAFT", "PUBLISHED", "ARCHIVED"]);
 export const courseLevel = pgEnum("course_level", ["BEGINNER", "INTERMEDIATE", "ADVANCED"]);
 export const mediaKind = pgEnum("media_kind", ["IMAGE", "VIDEO"]);
+export const syncStatus = pgEnum("sync_status", ["PENDING", "SYNCED", "FAILED", "NOT_REQUIRED"]);
+export const planKind = pgEnum("plan_kind", ["MONTHLY", "LIFETIME"]);
+export const purchaseStatus = pgEnum("purchase_status", ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"]);
+export const entitlementScope = pgEnum("entitlement_scope", ["COURSE", "ALL_ACCESS"]);
+export const entitlementSource = pgEnum("entitlement_source", ["COURSE_PURCHASE", "LIFETIME_PURCHASE", "SUBSCRIPTION"]);
+export const operationStatus = pgEnum("operation_status", ["PENDING", "DONE", "FAILED"]);
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -55,6 +62,14 @@ export const courses = pgTable(
     status: courseStatus("status").notNull().default("DRAFT"),
     priceCents: integer("price_cents").notNull().default(2500),
     thumbnailAssetId: uuid("thumbnail_asset_id").references(() => mediaAssets.id, { onDelete: "set null" }),
+    /** The Polar product that sells this course. Null until first synced; free courses never have one. */
+    polarProductId: text("polar_product_id"),
+    /** The Polar price currently on that product, kept so a price change can replace it. */
+    polarPriceId: text("polar_price_id"),
+    polarSyncedPriceCents: integer("polar_synced_price_cents"),
+    polarSyncStatus: syncStatus("polar_sync_status").notNull().default("PENDING"),
+    polarSyncError: text("polar_sync_error"),
+    polarSyncedAt: timestamp("polar_synced_at", { withTimezone: true }),
     /** Set the first time the course is published. Once set, the course can only be archived. */
     firstPublishedAt: timestamp("first_published_at", { withTimezone: true }),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -147,3 +162,129 @@ export const rateLimits = pgTable("rate_limits", {
   windowStart: timestamp("window_start", { withTimezone: true }).notNull().defaultNow(),
   hits: integer("hits").notNull().default(0),
 });
+
+// --- Payments (Plan.md, Phase 4) ---------------------------------------------
+
+/** The two all-access products. Prices are edited in the admin and pushed to Polar. */
+export const plans = pgTable("plans", {
+  kind: planKind("kind").primaryKey(),
+  name: text("name").notNull(),
+  priceCents: integer("price_cents").notNull(),
+  polarProductId: text("polar_product_id"),
+  polarPriceId: text("polar_price_id"),
+  polarSyncedPriceCents: integer("polar_synced_price_cents"),
+  polarSyncStatus: syncStatus("polar_sync_status").notNull().default("PENDING"),
+  polarSyncError: text("polar_sync_error"),
+  polarSyncedAt: timestamp("polar_synced_at", { withTimezone: true }),
+  updatedAt: timestamps.updatedAt,
+});
+
+/** Links a signed-in user to their Polar customer. Written from webhooks. */
+export const polarCustomers = pgTable("polar_customers", {
+  userId: uuid("user_id").primaryKey(),
+  polarCustomerId: text("polar_customer_id").notNull().unique(),
+  createdAt: timestamps.createdAt,
+});
+
+// Payment facts. Never deleted: refunds change their status instead.
+
+export const coursePurchases = pgTable(
+  "course_purchases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull(),
+    courseId: uuid("course_id").notNull().references(() => courses.id, { onDelete: "restrict" }),
+    polarOrderId: text("polar_order_id").notNull().unique(),
+    amountCents: integer("amount_cents").notNull(),
+    refundedAmountCents: integer("refunded_amount_cents").notNull().default(0),
+    status: purchaseStatus("status").notNull().default("PAID"),
+    ...timestamps,
+  },
+  (t) => [index("course_purchases_user_idx").on(t.userId), index("course_purchases_course_idx").on(t.courseId)],
+);
+
+export const lifetimePurchases = pgTable(
+  "lifetime_purchases",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull(),
+    polarOrderId: text("polar_order_id").notNull().unique(),
+    amountCents: integer("amount_cents").notNull(),
+    refundedAmountCents: integer("refunded_amount_cents").notNull().default(0),
+    status: purchaseStatus("status").notNull().default("PAID"),
+    ...timestamps,
+  },
+  (t) => [index("lifetime_purchases_user_idx").on(t.userId)],
+);
+
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull(),
+    polarSubscriptionId: text("polar_subscription_id").notNull().unique(),
+    polarProductId: text("polar_product_id").notNull(),
+    status: text("status").notNull(),
+    cancelAtPeriodEnd: boolean("cancel_at_period_end").notNull().default(false),
+    currentPeriodEnd: timestamp("current_period_end", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+    /** Polar's modified_at for the state stored here. Older deliveries are ignored. */
+    polarModifiedAt: timestamp("polar_modified_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [index("subscriptions_user_idx").on(t.userId)],
+);
+
+/** Every verified webhook delivery. The primary key makes replays harmless. */
+export const webhookEvents = pgTable("webhook_events", {
+  id: text("id").primaryKey(),
+  type: text("type").notNull(),
+  payload: jsonb("payload").notNull(),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/**
+ * Who may access what. Derived from the payment facts; only the entitlements
+ * module writes here. Several rows per user are fine: revoking one leaves the
+ * others intact.
+ */
+export const entitlements = pgTable(
+  "entitlements",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id").notNull(),
+    scope: entitlementScope("scope").notNull(),
+    courseId: uuid("course_id").references(() => courses.id, { onDelete: "cascade" }),
+    sourceType: entitlementSource("source_type").notNull(),
+    /** The purchase or subscription row behind this grant. */
+    sourceId: text("source_id").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull().defaultNow(),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("entitlements_source_idx").on(t.sourceType, t.sourceId),
+    index("entitlements_user_idx").on(t.userId),
+  ],
+);
+
+/** Outgoing Polar calls that must eventually succeed, retried by the cron job. */
+export const polarOperations = pgTable(
+  "polar_operations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    type: text("type").notNull(),
+    payload: jsonb("payload").notNull(),
+    status: operationStatus("status").notNull().default("PENDING"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+    nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }).notNull().defaultNow(),
+    ...timestamps,
+  },
+  (t) => [index("polar_operations_due_idx").on(t.status, t.nextAttemptAt)],
+);
+
+export type Entitlement = typeof entitlements.$inferSelect;
+export type Plan = typeof plans.$inferSelect;

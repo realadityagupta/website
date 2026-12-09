@@ -65,10 +65,12 @@ async function EditCoursePageContent({ params }: PageProps<"/admin/courses/[cour
             courseId={course.id}
             status={course.status}
             everPublished={course.firstPublishedAt !== null}
+            polar={{ status: course.polarSyncStatus, error: course.polarSyncError }}
             checklist={[
               { label: "Thumbnail uploaded", done: course.thumbnailAssetId !== null },
               { label: "Outcome written", done: course.outcome.length > 0 },
               { label: "At least one lesson", done: course.lessonCount > 0 },
+              { label: "Synced with Polar (paid courses)", done: course.polarSyncStatus === "SYNCED" || course.polarSyncStatus === "NOT_REQUIRED" },
             ]}
           />
           <Card>

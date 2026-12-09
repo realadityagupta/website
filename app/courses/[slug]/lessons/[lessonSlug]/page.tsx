@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { AccountButton } from "@/components/auth/account-button";
+import { HeaderAccount } from "@/components/auth/header-account";
 import { CompleteButton } from "@/components/course/complete-button";
+import { courseCheckoutHref } from "@/components/course/learner";
 import { Curriculum, ProgressBar, type CurriculumSection } from "@/components/course/curriculum";
 import { LessonNotes } from "@/components/course/lesson-notes";
 import { LessonVideo } from "@/components/course/lesson-video";
@@ -38,7 +39,12 @@ function Player({ data }: { data: LessonPageData }) {
         <p className="mt-4 text-heading">This lesson is part of the full course</p>
         <p className="mt-2 text-body text-muted-foreground">Enroll to unlock every lesson, with your progress saved as you go.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <ButtonLink href="/#licenses">Enroll Now</ButtonLink>
+          <ButtonLink href={courseCheckoutHref(data.course.slug)} prefetch={false}>
+            Buy Course
+          </ButtonLink>
+          <ButtonLink href="/checkout?kind=monthly" prefetch={false} variant="outline">
+            Get All-Access
+          </ButtonLink>
           {!data.signedIn && (
             <ButtonLink href="/auth/sign-in" variant="outline">
               Sign In
@@ -137,7 +143,7 @@ async function LessonContent({ params }: PageProps<"/courses/[slug]/lessons/[les
             )}
           </div>
           <div className="ml-auto flex items-center gap-2 sm:ml-0">
-            <AccountButton />
+            <HeaderAccount />
             <ThemeToggle />
           </div>
         </div>

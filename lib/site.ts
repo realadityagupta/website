@@ -18,12 +18,13 @@ export const site = {
   name: "Meridian",
   description:
     "In-depth programming courses. Watch a lesson free, then buy one course or get all of them.",
+  // Absolute, so they work from every page, not only the landing page.
   nav: [
-    { label: "Lessons", href: "#lessons" },
-    { label: "Courses", href: "#courses" },
-    { label: "Reviews", href: "#reviews" },
-    { label: "Licenses", href: "#licenses" },
-    { label: "FAQ", href: "#faq" },
+    { label: "Lessons", href: "/#lessons" },
+    { label: "Courses", href: "/#courses" },
+    { label: "Reviews", href: "/#reviews" },
+    { label: "Licenses", href: "/#licenses" },
+    { label: "FAQ", href: "/#faq" },
   ],
   // Widened so "not set yet" isn't mistaken for "never set".
   instructor: instructor as Instructor | null,

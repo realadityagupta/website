@@ -1,9 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CatalogFilters, type FacetGroup } from "@/components/catalog/catalog-filters";
+import {
+  CatalogFilters,
+  type FacetGroup,
+} from "@/components/catalog/catalog-filters";
 import { CompareDialog } from "@/components/catalog/compare-dialog";
 import { CourseCard } from "@/components/catalog/course-card";
+import { Reveal } from "@/components/ui/motion";
 import { SearchBox } from "@/components/catalog/search-box";
 import { Button } from "@/components/ui/button";
 import type { CatalogCourse } from "@/content/catalog";
@@ -29,12 +33,20 @@ function facetValue(course: CatalogCourse, key: FacetKey) {
 }
 
 function matchesQuery(course: CatalogCourse, query: string) {
-  const haystack = `${course.title} ${course.outcome} ${course.topic}`.toLowerCase();
-  return query.toLowerCase().split(/\s+/).every((word) => haystack.includes(word));
+  const haystack =
+    `${course.title} ${course.outcome} ${course.topic}`.toLowerCase();
+  return query
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => haystack.includes(word));
 }
 
 /** Options match any within a group, and every group must match. */
-function matchesFacets(course: CatalogCourse, selected: Selected, skip?: FacetKey) {
+function matchesFacets(
+  course: CatalogCourse,
+  selected: Selected,
+  skip?: FacetKey,
+) {
   return facets.every(
     ({ key }) =>
       key === skip ||
@@ -43,7 +55,15 @@ function matchesFacets(course: CatalogCourse, selected: Selected, skip?: FacetKe
   );
 }
 
-const ORDERED = ["Beginner", "Intermediate", "Advanced", "Free", "Paid", "Self-paced", "Live"];
+const ORDERED = [
+  "Beginner",
+  "Intermediate",
+  "Advanced",
+  "Free",
+  "Paid",
+  "Self-paced",
+  "Live",
+];
 
 export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
   const [query, setQuery] = useState("");
@@ -64,16 +84,19 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
 
   // Each group's counts ignore that group, so options stay combinable.
   const groups: FacetGroup[] = facets.map(({ key, label }) => {
-    const values = [...new Set(courses.map((course) => facetValue(course, key)))].sort(
-      (a, b) => ORDERED.indexOf(a) - ORDERED.indexOf(b),
+    const values = [
+      ...new Set(courses.map((course) => facetValue(course, key))),
+    ].sort((a, b) => ORDERED.indexOf(a) - ORDERED.indexOf(b));
+    const pool = searched.filter((course) =>
+      matchesFacets(course, selected, key),
     );
-    const pool = searched.filter((course) => matchesFacets(course, selected, key));
     return {
       key,
       label,
       options: values.map((value) => ({
         value,
-        count: pool.filter((course) => facetValue(course, key) === value).length,
+        count: pool.filter((course) => facetValue(course, key) === value)
+          .length,
       })),
     };
   });
@@ -86,7 +109,11 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
           ...courses.map((course) => course.title),
         ]),
       ]
-        .filter((text) => text.toLowerCase().includes(needle) && text.toLowerCase() !== needle)
+        .filter(
+          (text) =>
+            text.toLowerCase().includes(needle) &&
+            text.toLowerCase() !== needle,
+        )
         .slice(0, 6)
     : [];
 
@@ -121,7 +148,10 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
     <div className="mt-10">
       <div className="sticky top-3 z-30 flex items-center gap-3 rounded-full border border-border bg-background/85 p-1.5 backdrop-blur-xl">
         <SearchBox value={query} onChange={search} suggestions={suggestions} />
-        <p aria-live="polite" className="hidden shrink-0 pr-4 text-caption text-muted-foreground sm:block">
+        <p
+          aria-live="polite"
+          className="hidden shrink-0 pr-4 text-caption text-muted-foreground sm:block"
+        >
           {results.length} {results.length === 1 ? "course" : "courses"}
         </p>
         <Button
@@ -137,7 +167,10 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
         <aside
           aria-label="Filter courses"
-          className={cn("lg:sticky lg:top-24 lg:block lg:self-start", !filtersOpen && "hidden")}
+          className={cn(
+            "lg:sticky lg:top-24 lg:block lg:self-start",
+            !filtersOpen && "hidden",
+          )}
         >
           <CatalogFilters
             groups={groups}
@@ -149,18 +182,20 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
 
         <div>
           {visible.length > 0 ? (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
               {visible.map((course, index) => (
-                <CourseCard
-                  key={course.id}
-                  course={course}
-                  index={index}
-                  compared={compareIds.includes(course.id)}
-                  compareDisabled={
-                    !compareIds.includes(course.id) && compareIds.length >= MAX_COMPARE
-                  }
-                  onToggleCompare={() => toggleCompare(course.id)}
-                />
+                <Reveal key={course.id} delay={(index % 3) * 90}>
+                  <CourseCard
+                    course={course}
+                    index={index}
+                    compared={compareIds.includes(course.id)}
+                    compareDisabled={
+                      !compareIds.includes(course.id) &&
+                      compareIds.length >= MAX_COMPARE
+                    }
+                    onToggleCompare={() => toggleCompare(course.id)}
+                  />
+                </Reveal>
               ))}
             </div>
           ) : (
@@ -184,7 +219,10 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
 
           {remaining > 0 && (
             <div className="mt-6 flex justify-center">
-              <Button variant="outline" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
+              <Button
+                variant="outline"
+                onClick={() => setLimit((n) => n + PAGE_SIZE)}
+              >
                 Show {Math.min(remaining, PAGE_SIZE)} More
               </Button>
             </div>
@@ -197,11 +235,17 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
                   {compared.length} of {MAX_COMPARE} selected.
                 </span>{" "}
                 <span className="text-muted-foreground">
-                  {compared.length < 2 ? "Pick at least one more." : compared.map((c) => c.glyph).join(", ")}
+                  {compared.length < 2
+                    ? "Pick at least one more."
+                    : compared.map((c) => c.glyph).join(", ")}
                 </span>
               </p>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={() => setCompareIds([])}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCompareIds([])}
+                >
                   Clear
                 </Button>
                 <Button

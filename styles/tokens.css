@@ -77,6 +77,11 @@
   --code-number: #f0c48f;
   --code-type: #9cc8ff;
   --code-highlight: rgb(130 217 206 / 0.1);
+
+  /* Card depth (surface-card). Layered: a tight contact shadow plus a long soft one. */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 12px 32px -12px rgb(0 0 0 / 0.55);
+  --shadow-card-hover: 0 2px 4px rgb(0 0 0 / 0.3), 0 28px 60px -18px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(130 217 206 / 0.22);
+  --spotlight: rgb(130 217 206 / 0.1);
 }
 
 [data-theme="light"] {
@@ -134,6 +139,10 @@
   --code-number: #9a5410;
   --code-type: #1e5ba8;
   --code-highlight: rgb(31 127 116 / 0.1);
+
+  --shadow-card: 0 1px 2px rgb(15 38 36 / 0.06), 0 12px 32px -14px rgb(15 38 36 / 0.22);
+  --shadow-card-hover: 0 2px 4px rgb(15 38 36 / 0.06), 0 28px 56px -20px rgb(15 38 36 / 0.32), 0 0 0 1px rgb(31 127 116 / 0.22);
+  --spotlight: rgb(31 127 116 / 0.07);
 }
 
 /* Tailwind theme: every token below becomes a utility ---------------------- */
@@ -239,6 +248,14 @@
   --animate-spin-slow: spin 90s linear infinite;
   --animate-node-pulse: node-pulse 2.8s ease-out infinite;
   --animate-rise: rise 0.9s var(--ease-soft) both;
+  --animate-pop: pop 0.18s var(--ease-soft) both;
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px) scale(0.97);
+    }
+  }
   --animate-breathe: breathe 9s ease-in-out infinite;
 
   @keyframes breathe {
@@ -379,4 +396,60 @@
 /* Soft light that reaches nothing at every edge, so it never reads as a box. */
 @utility glow {
   background: radial-gradient(closest-side, var(--ambient), transparent);
+}
+
+/*
+ * The shared card surface: soft depth that lifts on hover. Pair with
+ * `spotlight` and <Spotlight> for a light that follows the cursor.
+ */
+@utility surface-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 0.45s var(--ease-soft),
+    box-shadow 0.45s var(--ease-soft),
+    border-color 0.45s var(--ease-soft);
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow-card-hover);
+    }
+  }
+}
+
+/* A soft light at the cursor (--spot-x/--spot-y, set by <Spotlight>). Fades in on hover. */
+@utility spotlight {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    border-radius: inherit;
+    background: radial-gradient(320px circle at var(--spot-x, 50%) var(--spot-y, 0%), var(--spotlight), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.4s var(--ease-soft);
+  }
+  &:hover::after {
+    opacity: 1;
+  }
+}
+
+/* Starts hidden and rises in when <Reveal> marks it visible. Without JS it simply shows. */
+@utility reveal {
+  :where([data-js]) & {
+    opacity: 0;
+    transform: translateY(16px);
+    transition:
+      opacity 0.8s var(--ease-soft),
+      transform 0.8s var(--ease-soft);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  :where([data-js]) &[data-revealed] {
+    opacity: 1;
+    transform: none;
+  }
 }

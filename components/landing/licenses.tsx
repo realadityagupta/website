@@ -1,9 +1,15 @@
+import { Suspense } from "react";
 import { GlassCoin } from "@/components/landing/glass-coin";
+import { Spotlight } from "@/components/ui/motion";
 import { ButtonLink } from "@/components/ui/button";
-import { DataTable, type Column } from "@/components/ui/data-table";
 import { Accent, Section, SignalSquare } from "@/components/ui/section";
-import { licenseComparison, licenses, purchaseAssurances } from "@/content/landing";
+import { licenses, purchaseAssurances } from "@/content/landing";
 import { cn } from "@/lib/utils";
+import { formatPrice } from "@/components/catalog/course-card";
+import { PlanFinder } from "@/components/landing/plan-finder";
+import type { PlanPrices } from "@/lib/plan-finder";
+import { getPublicPlanPrices, getPublishedCourses } from "@/modules/courses/public-queries";
+import { getViewerAccess } from "@/modules/payments/entitlements";
 
 const icons = {
   single: <path d="M12 3 4 7.5v9L12 21l8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
@@ -25,33 +31,54 @@ function CheckMark({ className }: { className?: string }) {
   );
 }
 
-type Row = (typeof licenseComparison)[number];
+type PlanButtonProps = { id: string; href: string; cta: string; featured: boolean };
 
-function Included({ value }: { value: Row["all"] }) {
-  if (typeof value === "string") return <>{value}</>;
-  return value ? (
-    <>
-      <CheckMark className="size-3.5 text-signal" />
-      <span className="sr-only">Included</span>
-    </>
-  ) : (
-    <>
-      <span aria-hidden="true" className="block h-px w-3 bg-line" />
-      <span className="sr-only">Not included</span>
-    </>
+function PlanButton({ href, cta, featured }: PlanButtonProps) {
+  return (
+    <ButtonLink href={href} variant={featured ? "primary" : "outline"}>
+      {cta}
+    </ButtonLink>
   );
 }
 
-const planColumn = "w-[20%] md:w-44 max-md:px-2!";
+/** Signed-in visitors who already have a plan see where it lives, not another checkout. */
+async function PersonalPlanButton(props: PlanButtonProps) {
+  const owned = (await getViewerAccess())?.owned;
+  if (owned?.lifetime && props.id !== "single") {
+    return <PlanButton {...props} href="/account" cta={props.id === "lifetime" ? "You Have Lifetime" : "Included in Lifetime"} />;
+  }
+  if (owned?.allAccess && props.id === "monthly") {
+    return <PlanButton {...props} href="/api/billing/portal" cta="Manage Subscription" />;
+  }
+  return <PlanButton {...props} />;
+}
 
-const columns: Column<Row>[] = [
-  { header: "What's Included", cell: (row) => row.feature },
-  { header: "Single", className: planColumn, cell: (row) => <Included value={row.single} /> },
-  { header: "All-Access", className: planColumn, cell: (row) => <Included value={row.all} /> },
-  { header: "Lifetime", className: planColumn, cell: (row) => <Included value={row.lifetime} /> },
-];
+/** Dollars from the copy, such as "$250", as cents. */
+const centsFrom = (label: string) => Math.round(Number(label.replace(/[^0-9.]/g, "")) * 100);
 
-export function Licenses() {
+/** Live plan prices, and the median paid course as "a typical course". Falls back to the copy. */
+function planFinderPrices(live: { monthly: number | null; lifetime: number | null }, coursePrices: number[]): PlanPrices {
+  const fallback = (id: string) => centsFrom(licenses.find((license) => license.id === id)!.price);
+  const paid = coursePrices.filter((price) => price > 0).sort((a, b) => a - b);
+  const median = paid.length ? Math.round(paid[Math.floor(paid.length / 2)] * 100) : fallback("single");
+  return { course: median, monthly: live.monthly ?? fallback("monthly"), lifetime: live.lifetime ?? fallback("lifetime") };
+}
+
+/** Signed-in plan holders see their plan in the finder rather than a pitch. */
+async function PersonalPlanFinder({ prices }: { prices: PlanPrices }) {
+  const owned = (await getViewerAccess())?.owned;
+  const plan = owned?.lifetime ? "Lifetime" : owned?.allAccess ? "All-Access" : null;
+  return <PlanFinder prices={prices} currentPlan={plan} />;
+}
+
+export async function Licenses() {
+  // Plan prices are edited in the admin; fall back to the copy if the table is empty.
+  const [live, published] = await Promise.all([getPublicPlanPrices(), getPublishedCourses()]);
+  const finderPrices = planFinderPrices(live, published.map((course) => course.price));
+  const priceFor = (id: string, fallback: string) => {
+    const cents = id === "monthly" ? live.monthly : id === "lifetime" ? live.lifetime : null;
+    return cents === null ? fallback : formatPrice(cents / 100);
+  };
   return (
     <Section id="licenses" glow="center">
       <GlassCoin className="mx-auto w-40 md:w-48" />
@@ -73,14 +100,15 @@ export function Licenses() {
 
       <div className="mt-12 grid grid-cols-1 gap-4 lg:grid-cols-3">
         {licenses.map((license) => (
-          <article
+          <Spotlight
             key={license.id}
+            surface={!license.featured}
             data-theme={license.featured ? "dark" : undefined}
             className={cn(
-              "flex flex-col rounded-table border p-6 text-foreground md:p-8",
+              "flex flex-col rounded-2xl p-6 text-foreground md:p-8",
               license.featured
-                ? "field-corner-right border-line [--field-size:130%_95%]"
-                : "border-border bg-card/75 backdrop-blur-md",
+                ? "field-corner-right border border-line shadow-(--shadow-card-hover) [--field-size:130%_95%] lg:-my-3 lg:py-11"
+                : "bg-card/80 backdrop-blur-md",
             )}
           >
             <svg
@@ -94,7 +122,7 @@ export function Licenses() {
 
             <h3 className="mt-6 text-heading">{license.name}</h3>
             <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span className="text-display">{license.price}</span>
+              <span className="text-display">{priceFor(license.id, license.price)}</span>
               {license.badge && (
                 <span className="rounded-md bg-mint-100 px-2 py-1 text-micro font-medium text-mint-900">
                   {license.badge}
@@ -117,14 +145,10 @@ export function Licenses() {
               ))}
             </ul>
 
-            <ButtonLink
-              href={license.href}
-              prefetch={false}
-              variant={license.featured ? "primary" : "outline"}
-            >
-              {license.cta}
-            </ButtonLink>
-          </article>
+            <Suspense fallback={<PlanButton {...license} />}>
+              <PersonalPlanButton {...license} />
+            </Suspense>
+          </Spotlight>
         ))}
       </div>
 
@@ -137,14 +161,9 @@ export function Licenses() {
         ))}
       </dl>
 
-      <h3 className="mt-20 text-center text-heading">Compare Every Detail</h3>
-      <DataTable
-        caption="Everything included in each license"
-        className="mt-8"
-        columns={columns}
-        rows={licenseComparison}
-        rowKey={(row) => row.feature}
-      />
+      <Suspense fallback={<PlanFinder prices={finderPrices} currentPlan={null} />}>
+        <PersonalPlanFinder prices={finderPrices} />
+      </Suspense>
     </Section>
   );
 }

@@ -115,7 +115,7 @@ export const licenses = [
     audience: "For learning across the whole catalog",
     intro: "Everything in Single Course, for all of them:",
     cta: "Get All-Access",
-    href: "/signup?plan=monthly",
+    href: "/checkout?kind=monthly",
     featured: true,
     features: [
       "Every published course, unlocked at once",
@@ -138,7 +138,7 @@ export const licenses = [
     audience: "For long-term learners and career builders",
     intro: "Everything in All-Access, without the renewals:",
     cta: "Get Lifetime",
-    href: "/signup?plan=lifetime",
+    href: "/checkout?kind=lifetime",
     featured: false,
     features: [
       "Every published course, with one payment",
@@ -151,28 +151,6 @@ export const licenses = [
       "A single invoice for your records",
     ],
   },
-];
-
-type Included = boolean | string;
-
-export const licenseComparison: {
-  feature: string;
-  single: Included;
-  all: Included;
-  lifetime: Included;
-}[] = [
-  { feature: "Courses included", single: "1 of your choice", all: "All published", lifetime: "All published" },
-  { feature: "New courses as they're released", single: false, all: true, lifetime: true },
-  { feature: "Video lessons", single: true, all: true, lifetime: true },
-  { feature: "Written lesson notes", single: true, all: true, lifetime: true },
-  { feature: "Highlighted code samples", single: true, all: true, lifetime: true },
-  { feature: "Source files, PDFs and slides", single: true, all: true, lifetime: true },
-  { feature: "Later updates to your courses", single: true, all: true, lifetime: true },
-  { feature: "Saved progress and resume", single: true, all: true, lifetime: true },
-  { feature: "Dashboard and learning stats", single: true, all: true, lifetime: true },
-  { feature: "Invoices for every payment", single: true, all: true, lifetime: true },
-  { feature: "Renewal", single: "None", all: "Monthly", lifetime: "None" },
-  { feature: "Access ends", single: "Never", all: "End of paid period", lifetime: "Never" },
 ];
 
 export const purchaseAssurances = [
