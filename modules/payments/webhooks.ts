@@ -20,7 +20,8 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Order = Extract<PolarEvent, { type: "order.paid" }>["data"];
 type Subscription = Extract<PolarEvent, { type: "subscription.updated" }>["data"];
 
-const log = (message: string, detail?: Record<string, unknown>) => console.info(`[polar-webhook] ${message}`, detail ?? "");
+// A constant format string, so a "%s" inside the message can't forge log output.
+const log = (message: string, detail?: Record<string, unknown>) => console.info("[polar-webhook] %s", message, detail ?? "");
 
 /**
  * Applies one verified webhook. Everything happens in one transaction: the
