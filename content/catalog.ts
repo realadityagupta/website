@@ -40,6 +40,10 @@ export type CatalogCourse = {
   guarantee?: string | null;
   /** Placeholder course from this file, not from the database. */
   isSample?: boolean;
+  /** Set for a signed-in visitor: owned outright, or included in their plan. */
+  access?: "owned" | "plan";
+  /** Signed-in only: share of lessons completed (0 to 1), and whether they've begun. */
+  progress?: { ratio: number; started: boolean };
 };
 
 /** 0.4 -> "24 min", 1 -> "1 hour", 18 -> "18 hours". */

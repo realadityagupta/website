@@ -40,10 +40,13 @@ export function TestimonialCard({
   return (
     <figure
       className={cn(
-        "rounded-[10px] border border-border bg-card/75 p-5 backdrop-blur-md transition-colors duration-300 ease-soft hover:border-line hover:bg-card/90",
+        "surface-card rounded-2xl p-6 hover:border-line",
         className,
       )}
     >
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="mb-3 size-6 fill-signal/70">
+        <path d="M10 7H6.5A2.5 2.5 0 0 0 4 9.5V13h4v4H4M20 7h-3.5A2.5 2.5 0 0 0 14 9.5V13h4v4h-4" />
+      </svg>
       <blockquote className="text-body">{quote}</blockquote>
       <figcaption className="mt-5 flex items-center gap-3">
         <Avatar src={avatar} name={name} />

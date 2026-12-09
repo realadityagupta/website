@@ -38,7 +38,7 @@ for (const provider of providers) {
     await expect(page.getByRole("heading", { name: provider.name })).toBeVisible();
 
     await page.goto("/");
-    await expect(page.getByRole("banner").getByRole("link", { name: "Account" })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("button", { name: `Account menu for ${provider.name}` })).toBeVisible();
 
     await page.goto("/account");
     await page.getByRole("button", { name: "Sign Out" }).click();

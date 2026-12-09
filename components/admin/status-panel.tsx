@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/field";
-import { deleteCourse, setCourseStatus } from "@/modules/courses/actions";
+import { deleteCourse, setCourseStatus, syncCourseWithPolar } from "@/modules/courses/actions";
 import { statusLabels, type CourseStatus } from "@/modules/courses/validation";
 
 export function StatusPanel({
@@ -12,11 +12,14 @@ export function StatusPanel({
   status,
   everPublished,
   checklist,
+  polar,
 }: {
   courseId: string;
   status: CourseStatus;
   everPublished: boolean;
   checklist: { label: string; done: boolean }[];
+  /** Polar product sync for this course. */
+  polar: { status: "PENDING" | "SYNCED" | "FAILED" | "NOT_REQUIRED"; error: string | null };
 }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState<string | null>(null);
@@ -101,6 +104,20 @@ export function StatusPanel({
           {message}
         </p>
       )}
+      <div className="mt-5 border-t border-border pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-caption font-medium">Polar</p>
+          <Badge tone={polar.status === "SYNCED" ? "signal" : polar.status === "FAILED" ? "outline" : "muted"}>
+            {polar.status === "NOT_REQUIRED" ? "Free course" : polar.status === "SYNCED" ? "Synced" : polar.status === "FAILED" ? "Sync failed" : "Not synced"}
+          </Badge>
+        </div>
+        {polar.status === "FAILED" && polar.error && <p className="mt-2 text-micro text-destructive">{polar.error}</p>}
+        {polar.status !== "NOT_REQUIRED" && (
+          <Button variant="outline" size="sm" className="mt-3 w-full" disabled={pending} onClick={() => run(() => syncCourseWithPolar(courseId))}>
+            {polar.status === "SYNCED" ? "Sync Again" : "Sync with Polar"}
+          </Button>
+        )}
+      </div>
       <p className="mt-5 border-t border-border pt-4 text-micro text-muted-foreground">
         {everPublished
           ? "Published courses can't be deleted, because someone may have bought them. Archive instead."

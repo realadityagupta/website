@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AFTER_SIGN_IN_PATH, authClient, type SocialProvider } from "@/lib/auth/client";
 import { START_FAILED, signInErrorMessage } from "@/lib/auth/errors";
+import { safeReturnPath } from "@/modules/payments/rules";
 
 const providers: { id: SocialProvider; label: string; icon: React.ReactNode }[] = [
   {
@@ -65,7 +66,8 @@ export function SocialSignIn() {
       // Absolute URLs, because the provider returns to Neon's domain first.
       const { error } = await authClient.signIn.social({
         provider,
-        callbackURL: `${window.location.origin}${AFTER_SIGN_IN_PATH}`,
+        // Back to where the visitor was heading (e.g. a checkout), if it's a path the proxy covers.
+        callbackURL: `${window.location.origin}${safeReturnPath(searchParams.get("next")) ?? AFTER_SIGN_IN_PATH}`,
         errorCallbackURL: `${window.location.origin}/auth/sign-in`,
       });
       if (error) fail();

@@ -18,6 +18,8 @@
     "@imagekit/video-player": "^1.0.0-beta.9",
     "@neon/auth": "^0.8.2",
     "@neondatabase/serverless": "^1.2.2",
+    "@polar-sh/nextjs": "^1.1.2",
+    "@polar-sh/sdk": "^1.6.0",
     "@shikijs/rehype": "^4.6.1",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.5",

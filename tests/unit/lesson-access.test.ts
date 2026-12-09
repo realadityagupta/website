@@ -67,3 +67,10 @@ describe("nextFreeSlug", () => {
     expect(nextFreeSlug("", ["lesson"])).toBe("lesson-2");
   });
 });
+
+describe("free courses", () => {
+  it("open every published lesson, but never a draft's", () => {
+    expect(decideLessonAccess({ ...base, isFreeCourse: true })).toEqual({ allowed: true, reason: "free" });
+    expect(decideLessonAccess({ ...base, courseStatus: "DRAFT", isFreeCourse: true })).toEqual({ allowed: false, reason: "unavailable" });
+  });
+});

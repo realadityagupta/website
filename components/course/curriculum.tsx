@@ -17,8 +17,14 @@ export type CurriculumLesson = {
 
 export type CurriculumSection = { key: string; title: string; lessons: CurriculumLesson[] };
 
-export const formatMinutes = (seconds: number | null) =>
-  seconds ? `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, "0")}` : null;
+/** 75 -> "1:15", 6600 -> "1:50:00". */
+export function formatMinutes(seconds: number | null) {
+  if (!seconds) return null;
+  const total = Math.round(seconds);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const [h, m, s] = [Math.floor(total / 3600), Math.floor((total % 3600) / 60), total % 60];
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
 
 function StateIcon({ lesson }: { lesson: CurriculumLesson }) {
   if (lesson.completed) {
@@ -97,7 +103,7 @@ export function Curriculum({ sections, compact = false }: { sections: Curriculum
           <details
             key={section.key}
             open={compact || index === openIndex}
-            className={cn("group", !compact && "rounded-table border border-border bg-card/75 backdrop-blur-md")}
+            className={cn("group", !compact && "overflow-hidden rounded-2xl border border-border bg-card shadow-(--shadow-card) transition-[border-color] duration-300 hover:border-line open:border-line")}
           >
             <summary className={cn("flex list-none items-center gap-3 [&::-webkit-details-marker]:hidden", compact ? "px-4 py-3" : "px-5 py-4")}>
               <span className="font-mono text-micro text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>

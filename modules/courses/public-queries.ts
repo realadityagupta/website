@@ -2,7 +2,7 @@ import "server-only";
 import { and, asc, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db/client";
-import { courses, lessons, mediaAssets, sections } from "@/db/schema";
+import { courses, lessons, mediaAssets, plans, sections } from "@/db/schema";
 import type { CatalogCourse } from "@/content/catalog";
 import { site } from "@/lib/site";
 import { imagekitEnv, imageUrl } from "@/lib/media/imagekit";
@@ -141,3 +141,13 @@ export async function getPublishedCourse(slug: string) {
 }
 
 export type CourseDetail = NonNullable<Awaited<ReturnType<typeof getPublishedCourse>>>;
+
+/** Monthly and lifetime prices for the pricing section, in cents. */
+export async function getPublicPlanPrices(): Promise<{ monthly: number | null; lifetime: number | null }> {
+  "use cache";
+  cacheTag(CATALOG_TAG);
+  cacheLife("hours");
+  const rows = await db.select({ kind: plans.kind, priceCents: plans.priceCents }).from(plans);
+  const of = (kind: string) => rows.find((row) => row.kind === kind)?.priceCents ?? null;
+  return { monthly: of("MONTHLY"), lifetime: of("LIFETIME") };
+}

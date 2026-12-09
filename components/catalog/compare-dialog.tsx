@@ -75,7 +75,7 @@ export function CompareDialog({
                 {courses.map((course) => (
                   <td key={course.id} className="px-3 pt-4">
                     <ButtonLink href={`/courses/${course.slug}`} size="sm">
-                      {course.price === 0 ? "Start Free" : "Enroll Now"}
+                      {course.access ? "Start Learning" : course.price === 0 ? "Start Free" : "View Course"}
                     </ButtonLink>
                   </td>
                 ))}

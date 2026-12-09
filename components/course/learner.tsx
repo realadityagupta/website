@@ -2,7 +2,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { Card } from "@/components/ui/field";
 import { decideLessonAccess } from "@/modules/access/lesson-access";
 import type { CourseDetail } from "@/modules/courses/public-queries";
-import { getProgressMap, getViewer, type ProgressEntry } from "@/modules/learning/queries";
+import { getProgressMap, getViewer, ownsCourse, type ProgressEntry } from "@/modules/learning/queries";
 import { Curriculum, ProgressBar, type CurriculumSection } from "@/components/course/curriculum";
 
 // The per-viewer layer of the course page. The course itself is cached and
@@ -17,12 +17,19 @@ async function loadLearner(course: CourseDetail) {
   const viewer = await getViewer();
   const progress =
     viewer.user && course.id ? await getProgressMap(viewer.user.id, course.id) : new Map<string, ProgressEntry>();
+  const owns = Boolean(viewer.user && course.id && (await ownsCourse(viewer.user.id, course.id)));
   const canOpen = (lesson: Lesson) =>
     !course.isSample &&
-    decideLessonAccess({ isAdmin: viewer.isAdmin, courseStatus: course.status, isFreePreview: lesson.isFreePreview, ownsCourse: false }).allowed;
+    decideLessonAccess({
+      isAdmin: viewer.isAdmin,
+      courseStatus: course.status,
+      isFreePreview: lesson.isFreePreview,
+      isFreeCourse: course.price === 0,
+      ownsCourse: owns,
+    }).allowed;
   const lessons = course.sections.flatMap((section) => section.lessons);
   const completed = lessons.filter((lesson) => lesson.id && progress.get(lesson.id)?.completed).length;
-  return { viewer, progress, canOpen, lessons, completed };
+  return { viewer, progress, canOpen, lessons, completed, owns };
 }
 
 /** Builds the outline without any viewer data: the instant fallback. */
@@ -65,26 +72,42 @@ export async function LearnerCurriculum({ course }: { course: CourseDetail }) {
   return <Curriculum sections={sections} />;
 }
 
-/** The buttons in the course card adapt: continue, start, or preview first. */
+/** The checkout for one course. Signed-out visitors are sent to sign in first, then come back. */
+export const courseCheckoutHref = (slug: string) => `/checkout?kind=course&course=${encodeURIComponent(slug)}`;
+
+/** The buttons in the course card adapt: continue, start, buy, or preview first. */
 export async function LearnerActions({ course }: { course: CourseDetail }) {
-  const { viewer, progress, canOpen, lessons } = await loadLearner(course);
+  const { viewer, progress, canOpen, lessons, owns } = await loadLearner(course);
   const open = lessons.filter(canOpen);
   const resume = open.find((lesson) => lesson.id && progress.has(lesson.id) && !progress.get(lesson.id)?.completed) ??
     (progress.size > 0 ? open.find((lesson) => lesson.id && !progress.get(lesson.id)?.completed) : undefined);
   const firstPreview = open.find((lesson) => lesson.isFreePreview);
 
-  const primaryLabel = course.price === 0 ? "Start Free" : "Enroll Now";
+  const hasFullAccess = owns || viewer.isAdmin || course.price === 0;
+  const start = open[0];
   return (
     <div className="grid gap-2.5">
       {resume ? (
         <ButtonLink href={lessonHref(course, resume)!}>Continue Learning</ButtonLink>
-      ) : viewer.isAdmin && open[0] ? (
-        <ButtonLink href={lessonHref(course, open[0])!}>Open Course (Admin)</ButtonLink>
+      ) : hasFullAccess && start ? (
+        <ButtonLink href={lessonHref(course, start)!}>
+          {course.price === 0 && !owns ? "Start Free" : viewer.isAdmin && !owns ? "Open Course (Admin)" : "Start Learning"}
+        </ButtonLink>
+      ) : course.isSample ? (
+        // Sample listings have nothing to sell; point at the real options.
+        <ButtonLink href="/#licenses">See Licenses</ButtonLink>
       ) : (
-        // Checkout isn't built yet, so this leads to the license options for now.
-        <ButtonLink href="/#licenses">{primaryLabel}</ButtonLink>
+        <ButtonLink href={courseCheckoutHref(course.slug)} prefetch={false}>
+          Buy Course
+        </ButtonLink>
       )}
-      {firstPreview ? (
+      {owns && <p className="text-center text-micro text-signal">You own this course.</p>}
+      {!hasFullAccess && !course.isSample && (
+        <ButtonLink href="/checkout?kind=monthly" prefetch={false} variant="link" className="justify-center">
+          Or get every course with All-Access
+        </ButtonLink>
+      )}
+      {!hasFullAccess && firstPreview ? (
         <ButtonLink href={lessonHref(course, firstPreview)!} variant="outline">
           Start Free Preview
         </ButtonLink>
@@ -106,7 +129,7 @@ export async function LearnerProgress({ course }: { course: CourseDetail }) {
 
   return (
     <div className="frame">
-      <Card className="flex flex-col gap-5 md:flex-row md:items-center">
+      <Card className="flex flex-col gap-5 rounded-2xl bg-card shadow-(--shadow-card) md:flex-row md:items-center">
         <div className="flex-1">
           <p className="text-caption font-medium">Your Progress</p>
           <p className="mt-1 text-micro text-muted-foreground">

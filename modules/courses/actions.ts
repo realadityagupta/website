@@ -7,6 +7,7 @@ import { db } from "@/db/client";
 import { courses, lessons, sections } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/admin";
 import { CATALOG_TAG } from "@/modules/courses/public-queries";
+import { syncCourseProduct } from "@/modules/payments/sync";
 import {
   courseSchema,
   fieldErrors,
@@ -68,9 +69,25 @@ export async function updateCourse(courseId: string, _state: FormState, formData
     if (isUniqueViolation(error)) return { errors: { slug: "Another course already uses this URL slug." } };
     throw error;
   }
+  // Keep Polar's product (name, price) in step once the course is on sale or has been synced.
+  const [course] = await db.select({ status: courses.status, productId: courses.polarProductId }).from(courses).where(eq(courses.id, courseId));
+  let message = "Changes saved.";
+  if (course && (course.status !== "DRAFT" || course.productId || parsed.data.priceCents === 0)) {
+    const sync = await syncCourseProduct(courseId);
+    if (!sync.ok) message = `Changes saved, but Polar wasn't updated: ${sync.error}`;
+  }
   updateTag(CATALOG_TAG);
   refresh();
-  return { ok: true, message: "Changes saved." };
+  return { ok: true, message };
+}
+
+/** The admin's "Sync with Polar" button. */
+export async function syncCourseWithPolar(courseId: string): Promise<FormState> {
+  await requireAdmin();
+  const result = await syncCourseProduct(parseId(courseId));
+  updateTag(CATALOG_TAG);
+  refresh();
+  return result.ok ? { ok: true, message: "Synced with Polar." } : { message: result.error };
 }
 
 /**
@@ -102,6 +119,13 @@ export async function setCourseStatus(courseId: string, next: CourseStatus): Pro
       total === 0 && "at least one lesson",
     ].filter(Boolean);
     if (missing.length > 0) return { message: `Add ${missing.join(", ")} before publishing.` };
+
+    // Plan.md: a paid course can't go on sale until Polar can sell it.
+    const sync = await syncCourseProduct(id);
+    if (!sync.ok) {
+      refresh();
+      return { message: `Couldn't sync with Polar, so the course wasn't published: ${sync.error}` };
+    }
   }
 
   await db

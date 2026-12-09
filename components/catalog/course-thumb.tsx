@@ -24,7 +24,7 @@ export function CourseThumb({
           alt=""
           fill
           sizes="(min-width: 1280px) 320px, (min-width: 768px) 50vw, 100vw"
-          className="object-cover"
+          className="object-cover transition-transform duration-700 ease-soft group-hover/card:scale-[1.04]"
         />
       ) : (
         <>

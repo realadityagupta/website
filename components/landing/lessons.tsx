@@ -1,5 +1,7 @@
 import { CodeWindow, Tok } from "@/components/ui/code-window";
 import { Callout, Connector } from "@/components/ui/hud";
+import { IconChip } from "@/components/ui/icon-chip";
+import { Reveal } from "@/components/ui/motion";
 import { Accent, Section, SectionHeader } from "@/components/ui/section";
 import { Stat } from "@/components/ui/stat";
 
@@ -34,9 +36,17 @@ const sample = [
 ];
 
 const features = [
-  ["Free Previews", "Watch selected lessons with no account."],
-  ["Notes and Source", "Written notes and files sit beside each video."],
-  ["Picks Up Where You Stopped", "Your place is saved automatically."],
+  { term: "Free Previews", detail: "Watch selected lessons with no account.", icon: <path d="M8 5.5v13l10-6.5z" /> },
+  {
+    term: "Notes and Source",
+    detail: "Written notes and files sit beside each video.",
+    icon: <path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5" />,
+  },
+  {
+    term: "Picks Up Where You Stopped",
+    detail: "Your place is saved automatically.",
+    icon: <path d="M12 4.5a7.5 7.5 0 1 0 7.5 7.5M12 8v4l2.5 2M19.5 4.5v4h-4" />,
+  },
 ];
 
 export function Lessons() {
@@ -55,18 +65,23 @@ export function Lessons() {
               own pace.
             </Callout>
           </div>
-          <dl className="mt-8 border-t border-border">
-            {features.map(([term, detail]) => (
-              <div key={term} className="border-b border-border py-3">
-                <dt className="text-caption font-medium">{term}</dt>
-                <dd className="text-caption text-muted-foreground">{detail}</dd>
-              </div>
+          <dl className="mt-8 grid gap-5">
+            {features.map(({ term, detail, icon }, index) => (
+              <Reveal key={term} delay={index * 80} className="flex items-center gap-4">
+                <IconChip className="size-11">{icon}</IconChip>
+                <div>
+                  <dt className="text-caption font-medium">{term}</dt>
+                  <dd className="text-caption text-muted-foreground">{detail}</dd>
+                </div>
+              </Reveal>
             ))}
           </dl>
         </div>
 
         <div className="relative lg:pr-24">
-          <CodeWindow filename="retry.ts" meta="Lesson preview" lines={sample} highlight={[8]} />
+          <Reveal>
+            <CodeWindow filename="retry.ts" meta="Lesson preview" lines={sample} highlight={[8]} />
+          </Reveal>
           <Stat
             label="Course Progress"
             value="60%"

@@ -44,16 +44,27 @@ export function Button({
   );
 }
 
+/**
+ * Route Handlers that redirect off-site (/checkout goes to Polar, /api/billing
+ * to the billing portal) need a full page load: a client-side <Link> fetches
+ * them in the background and fails with "Failed to fetch". Same for in-page
+ * hashes, which the browser scrolls to on its own.
+ */
+const NATIVE_HREF = /^(#|\/(checkout|api)(\/|\?|#|$))/;
+
 export function ButtonLink({
   variant,
   size,
   className,
+  href,
+  prefetch,
+  replace,
+  scroll,
   ...props
 }: ComponentProps<typeof Link> & Style) {
-  return (
-    <Link
-      className={cn(buttonClasses({ variant, size }), className)}
-      {...props}
-    />
-  );
+  const classes = cn(buttonClasses({ variant, size }), className);
+  if (typeof href === "string" && NATIVE_HREF.test(href)) {
+    return <a href={href} className={classes} {...(props as ComponentProps<"a">)} />;
+  }
+  return <Link href={href} prefetch={prefetch} replace={replace} scroll={scroll} className={classes} {...props} />;
 }

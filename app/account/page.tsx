@@ -3,9 +3,10 @@ import { Suspense } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { ButtonLink } from "@/components/ui/button";
-import { Accent } from "@/components/ui/section";
+import { Accent, SignalSquare } from "@/components/ui/section";
 import { Avatar } from "@/components/ui/testimonial-card";
 import { requireUser } from "@/lib/auth/user";
+import { getAccessSummary, type AccessSummary } from "@/modules/payments/entitlements";
 
 export const metadata: Metadata = {
   title: "Your Account",
@@ -15,43 +16,72 @@ export const metadata: Metadata = {
 async function AccountDetails() {
   const user = await requireUser();
   const initial = (user.name || user.email).charAt(0).toUpperCase();
+  const access = await getAccessSummary(user.id);
 
   return (
     <>
-      <div className="mt-6 flex items-center gap-4">
+      <div className="mt-6 flex items-center gap-3.5">
         {user.image ? (
-          <Avatar src={user.image} name={user.name} size={56} />
+          <Avatar src={user.image} name={user.name} size={48} />
         ) : (
           <span
             aria-hidden="true"
-            className="grid size-14 shrink-0 place-items-center rounded-full bg-mint-100 text-heading text-mint-900"
+            className="grid size-12 shrink-0 place-items-center rounded-full bg-mint-100 text-lead text-mint-900"
           >
             {initial}
           </span>
         )}
         <div className="min-w-0">
-          <h1 className="truncate text-heading">{user.name}</h1>
+          <h1 className="truncate text-lead font-medium">{user.name}</h1>
           <p className="truncate text-caption text-muted-foreground">{user.email}</p>
         </div>
       </div>
-      <div className="mt-8 space-y-3">
+
+      <p className="mt-6 flex items-center gap-2.5 rounded-full border border-border px-4 py-2.5 text-caption">
+        <SignalSquare className="size-2 shrink-0" />
+        <span className="truncate">{accessLine(access)}</span>
+      </p>
+
+      <div className="mt-6 grid gap-3">
         <ButtonLink href="/#courses" className="w-full">
-          Browse Courses
+          {access.hasAnything ? "Go to My Courses" : "Browse Courses"}
         </ButtonLink>
-        <SignOutButton />
+        <div className={access.hasAnything ? "grid grid-cols-2 gap-3" : "grid"}>
+          {access.hasAnything && (
+            <ButtonLink href="/api/billing/portal" variant="outline" className="w-full">
+              Manage Billing
+            </ButtonLink>
+          )}
+          <SignOutButton />
+        </div>
       </div>
     </>
   );
+}
+
+const dateFormat = new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" });
+
+/** One short line: the best thing this account has. Courses live in the catalog, not here. */
+function accessLine(access: AccessSummary): string {
+  if (access.lifetime) return "Lifetime: every course, no renewals";
+  const sub = access.subscription;
+  if (sub) {
+    if (sub.cancelAtPeriodEnd && sub.endsAt) return `All-Access: ends ${dateFormat.format(sub.endsAt)}`;
+    if (sub.status === "past_due") return "All-Access: payment retrying, access continues";
+    return `All-Access: renews ${sub.currentPeriodEnd ? dateFormat.format(sub.currentPeriodEnd) : "monthly"}`;
+  }
+  const count = access.courses.length;
+  return count > 0 ? `${count} ${count === 1 ? "course" : "courses"} in your library` : "No purchases yet";
 }
 
 export default function AccountPage() {
   return (
     <AuthShell eyebrow="Your Account">
       <p className="mt-5 text-title">
-        You&apos;re <Accent>Signed In</Accent>
+        Welcome <Accent>Back</Accent>
       </p>
       <Suspense
-        fallback={<div className="mt-6 h-14 animate-pulse rounded-full bg-muted" aria-busy="true" />}
+        fallback={<div className="mt-6 h-48 animate-pulse rounded-[10px] bg-muted" aria-busy="true" />}
       >
         <AccountDetails />
       </Suspense>
