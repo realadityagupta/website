@@ -13,7 +13,7 @@ import {
   subscriptions,
   webhookEvents,
 } from "@/db/schema";
-import { isNewerOrSame, purchaseStatusFor, subscriptionAccess, userIdFrom } from "@/modules/payments/rules";
+import { isNewerOrSame, purchaseStatusFor, subscriptionAccess, userIdFrom, type PurchaseStatus } from "@/modules/payments/rules";
 
 export type PolarEvent = Awaited<ReturnType<typeof webhooks.validateEvent>>;
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -71,6 +71,29 @@ async function linkCustomer(tx: Tx, userId: string, polarCustomerId: string) {
   await tx.insert(polarCustomers).values({ userId, polarCustomerId }).onConflictDoNothing();
 }
 
+/**
+ * The order's status as of the latest refund delivery already recorded. A
+ * refund can arrive before order.paid (say, while order.paid is being retried);
+ * applyOrderStatus finds no purchase then, so order.paid must not trust its own
+ * "paid" snapshot. Refunds only grow, so the largest refunded_amount is newest.
+ */
+async function settledOrderStatus(tx: Tx, order: Order): Promise<{ status: PurchaseStatus; refundedAmountCents: number }> {
+  const [refund] = await tx
+    .select({ payload: webhookEvents.payload })
+    .from(webhookEvents)
+    .where(
+      and(
+        inArray(webhookEvents.type, ["order.refunded", "order.updated"]),
+        sql`${webhookEvents.payload}->'data'->>'id' = ${order.id}`,
+      ),
+    )
+    .orderBy(sql`coalesce((${webhookEvents.payload}->'data'->>'refunded_amount')::bigint, 0) desc`)
+    .limit(1);
+  const later = (refund?.payload as { data?: { status?: string; refunded_amount?: number } } | undefined)?.data;
+  const source = later?.status && (later.refunded_amount ?? 0) > (order.refunded_amount ?? 0) ? later : order;
+  return { status: purchaseStatusFor({ status: source.status ?? order.status }), refundedAmountCents: source.refunded_amount ?? 0 };
+}
+
 /** A one-time purchase: a course or Lifetime. Subscription orders are driven by subscription events. */
 async function applyPaidOrder(tx: Tx, order: Order): Promise<boolean> {
   const userId = userIdFrom(order.metadata, order.customer?.external_id);
@@ -80,12 +103,13 @@ async function applyPaidOrder(tx: Tx, order: Order): Promise<boolean> {
   }
   await linkCustomer(tx, userId, order.customer_id);
   if (order.billing_reason !== "purchase" || !order.product_id) return false;
+  const settled = await settledOrderStatus(tx, order);
 
   const [course] = await tx.select({ id: courses.id }).from(courses).where(eq(courses.polarProductId, order.product_id));
   if (course) {
     const [purchase] = await tx
       .insert(coursePurchases)
-      .values({ userId, courseId: course.id, polarOrderId: order.id, amountCents: order.total_amount, status: purchaseStatusFor(order) })
+      .values({ userId, courseId: course.id, polarOrderId: order.id, amountCents: order.total_amount, ...settled })
       .onConflictDoUpdate({ target: coursePurchases.polarOrderId, set: { updatedAt: new Date() } })
       .returning({ id: coursePurchases.id, status: coursePurchases.status });
     if (purchase.status !== "REFUNDED") {
@@ -104,7 +128,7 @@ async function applyPaidOrder(tx: Tx, order: Order): Promise<boolean> {
   }
   const [purchase] = await tx
     .insert(lifetimePurchases)
-    .values({ userId, polarOrderId: order.id, amountCents: order.total_amount, status: purchaseStatusFor(order) })
+    .values({ userId, polarOrderId: order.id, amountCents: order.total_amount, ...settled })
     .onConflictDoUpdate({ target: lifetimePurchases.polarOrderId, set: { updatedAt: new Date() } })
     .returning({ id: lifetimePurchases.id, status: lifetimePurchases.status });
   if (purchase.status === "REFUNDED") return false;

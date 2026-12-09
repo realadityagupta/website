@@ -29,7 +29,11 @@ export async function GET(request: Request) {
 
   const owned = await getOwnedAccess(user.id);
   const courseId = typeof checkout.metadata?.courseId === "string" ? checkout.metadata.courseId : null;
-  const granted = courseId ? owned.allAccess || owned.courseIds.has(courseId) : owned.allAccess;
+  // Check the thing bought, not just any access: a monthly subscriber buying
+  // Lifetime already has allAccess before the Lifetime webhook lands.
+  let granted = owned.allAccess;
+  if (checkout.metadata?.kind === "lifetime") granted = owned.lifetime;
+  else if (courseId) granted = owned.allAccess || owned.courseIds.has(courseId);
   if (!granted) return json({ status: "pending" });
 
   let href = "/account";

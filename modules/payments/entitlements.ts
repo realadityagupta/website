@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { courses, entitlements, lifetimePurchases, subscriptions } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/user";
@@ -93,7 +93,9 @@ export async function getAccessSummary(userId: string) {
         endsAt: subscriptions.endsAt,
       })
       .from(subscriptions)
-      .where(and(eq(subscriptions.userId, userId), isNull(subscriptions.endedAt))),
+      .where(and(eq(subscriptions.userId, userId), isNull(subscriptions.endedAt)))
+      // Newest period first, so subs[0] below is the one that matters.
+      .orderBy(desc(subscriptions.currentPeriodEnd)),
   ]);
   return {
     lifetime: rows.some((row) => row.sourceType === "LIFETIME_PURCHASE"),

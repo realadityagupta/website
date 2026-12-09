@@ -18,6 +18,7 @@ export function PurchaseStatus() {
   useEffect(() => {
     if (!checkoutId) return;
     let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const started = Date.now();
     const poll = async () => {
       try {
@@ -28,12 +29,14 @@ export function PurchaseStatus() {
       } catch {
         // Network blip: keep polling.
       }
+      if (stopped) return;
       if (Date.now() - started > GIVE_UP_MS) return setSlow(true);
-      setTimeout(poll, POLL_MS);
+      timer = setTimeout(poll, POLL_MS);
     };
-    poll();
+    void poll();
     return () => {
       stopped = true;
+      clearTimeout(timer);
     };
   }, [checkoutId]);
 
@@ -53,6 +56,16 @@ export function PurchaseStatus() {
         <p className="text-body text-muted-foreground">That checkout didn&apos;t complete, so you haven&apos;t been charged.</p>
         <ButtonLink href="/#licenses" variant="outline" className="mt-6 w-full">
           Back to Pricing
+        </ButtonLink>
+      </div>
+    );
+  }
+  if (state.status === "signed-out") {
+    return (
+      <div className="mt-4">
+        <p className="text-body text-muted-foreground">Sign in to see your purchase. Your payment is safe either way.</p>
+        <ButtonLink href="/auth/sign-in?next=/account" className="mt-6 w-full">
+          Sign In
         </ButtonLink>
       </div>
     );

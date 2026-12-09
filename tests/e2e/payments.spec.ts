@@ -199,6 +199,19 @@ test("webhooks: replays, forged signatures, double purchase and refunds", async 
   await expectPaidLesson(page, false);
   const [refunded] = await sql`select status, refunded_amount_cents from course_purchases where polar_order_id = ${purchase.polar_order_id}`;
   expect(refunded).toEqual({ status: "REFUNDED", refunded_amount_cents: 2900 });
+
+  // A refund delivered before its order.paid (order.paid being retried) still wins.
+  const earlyId = `order_refund_first_${stamp}`;
+  const early = (status: string, refundedAmount: number) => {
+    const event = order(status, refundedAmount);
+    return { ...event, data: { ...event.data, id: earlyId } };
+  };
+  expect((await webhook(early("refunded", 2900))).status).toBe(200);
+  expect((await webhook(early("paid", 0))).status).toBe(200);
+  const [late] = await sql`select id, status, refunded_amount_cents from course_purchases where polar_order_id = ${earlyId}`;
+  expect(late).toMatchObject({ status: "REFUNDED", refunded_amount_cents: 2900 });
+  const granted = await sql`select count(*)::int as n from entitlements where source_type = 'COURSE_PURCHASE' and source_id = ${late.id}`;
+  expect(granted[0].n).toBe(0);
 });
 
 test("subscriptions: access, out-of-order deliveries, lifetime upgrade and revocation", async ({ page, request }) => {

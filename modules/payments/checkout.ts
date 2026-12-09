@@ -3,6 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { courses, plans } from "@/db/schema";
 import type { CurrentUser } from "@/lib/auth/user";
+import type { NoticeCode } from "@/lib/notices";
 import { polar, polarConfigured, polarErrorMessage } from "@/lib/polar/client";
 import { getOwnedAccess } from "@/modules/payments/entitlements";
 import { checkoutBlockReason, type CheckoutKind } from "@/modules/payments/rules";
@@ -10,7 +11,7 @@ import { checkoutBlockReason, type CheckoutKind } from "@/modules/payments/rules
 export type CheckoutRequest = { kind: CheckoutKind; courseSlug?: string };
 export type CheckoutOutcome =
   | { type: "redirect"; url: string }
-  | { type: "blocked"; message: string; back: string };
+  | { type: "blocked"; notice: NoticeCode; back: string };
 
 /**
  * Creates a Polar checkout for a signed-in, verified user, after the server
@@ -19,35 +20,32 @@ export type CheckoutOutcome =
  */
 export async function startCheckout(user: CurrentUser, request: CheckoutRequest, origin: string): Promise<CheckoutOutcome> {
   if (!user.emailVerified) {
-    return { type: "blocked", message: "Please verify your email address before buying.", back: "/account" };
+    return { type: "blocked", notice: "verify-email", back: "/account" };
   }
   if (!polarConfigured()) {
-    return { type: "blocked", message: "Payments aren't set up yet. Please try again later.", back: "/" };
+    return { type: "blocked", notice: "payments-off", back: "/" };
   }
 
   let productId: string | null = null;
   let courseId: string | undefined;
   let back = "/#licenses";
-  let label = "";
 
   if (request.kind === "course") {
     const [course] = request.courseSlug
       ? await db.select().from(courses).where(and(eq(courses.slug, request.courseSlug), eq(courses.status, "PUBLISHED")))
       : [];
-    if (!course || course.priceCents === 0) return { type: "blocked", message: "That course isn't for sale.", back: "/#courses" };
+    if (!course || course.priceCents === 0) return { type: "blocked", notice: "not-for-sale", back: "/#courses" };
     productId = course.polarSyncStatus === "SYNCED" ? course.polarProductId : null;
     courseId = course.id;
     back = `/courses/${course.slug}`;
-    label = course.title;
   } else {
     const [plan] = await db.select().from(plans).where(eq(plans.kind, request.kind === "monthly" ? "MONTHLY" : "LIFETIME"));
     productId = plan?.polarSyncStatus === "SYNCED" ? plan.polarProductId : null;
-    label = plan?.name ?? "";
   }
-  if (!productId) return { type: "blocked", message: `${label || "This product"} isn't available to buy yet.`, back };
+  if (!productId) return { type: "blocked", notice: "not-available", back };
 
   const reason = checkoutBlockReason(request.kind, await getOwnedAccess(user.id), courseId);
-  if (reason) return { type: "blocked", message: reason, back: courseId ? back : "/account" };
+  if (reason) return { type: "blocked", notice: reason, back: courseId ? back : "/account" };
 
   try {
     const checkout = await polar().checkouts.create({
@@ -63,6 +61,6 @@ export async function startCheckout(user: CurrentUser, request: CheckoutRequest,
     return { type: "redirect", url: checkout.url };
   } catch (error) {
     console.error("[checkout] Polar checkout creation failed", polarErrorMessage(error));
-    return { type: "blocked", message: "We couldn't start the checkout. Please try again in a moment.", back };
+    return { type: "blocked", notice: "checkout-failed", back };
   }
 }

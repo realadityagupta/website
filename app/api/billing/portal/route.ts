@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
 
   const back = new URL("/account", url);
   if (!polarConfigured()) {
-    back.searchParams.set("notice", "Billing isn't set up yet.");
+    back.searchParams.set("notice", "billing-off");
     return NextResponse.redirect(back, 303);
   }
   try {
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     const status = (error as { statusCode?: number }).statusCode;
     back.searchParams.set(
       "notice",
-      status === 404 || status === 422 ? "There's no billing history on this account yet." : "Billing is unavailable right now. Please try again.",
+      status === 404 || status === 422 ? "no-billing-history" : "billing-unavailable",
     );
     if (status !== 404 && status !== 422) console.error("[billing-portal]", polarErrorMessage(error));
     return NextResponse.redirect(back, 303);

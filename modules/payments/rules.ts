@@ -1,5 +1,7 @@
 // Pure payment rules: no database, no network, so every case is unit tested.
 
+import type { NoticeCode } from "@/lib/notices";
+
 export type SubscriptionState = {
   status: string;
   cancel_at_period_end: boolean;
@@ -71,11 +73,13 @@ export type OwnedAccess = {
   courseIds: Set<string>;
 };
 
-/** Why a checkout shouldn't start, or null. Server-side, so nobody pays twice. */
-export function checkoutBlockReason(kind: CheckoutKind, owned: OwnedAccess, courseId?: string): string | null {
-  if (owned.lifetime) return "You already have Lifetime access to every course.";
-  if (kind === "monthly" && owned.activeSubscription) return "You already have an All-Access subscription.";
-  if (kind === "course" && owned.allAccess) return "All-Access already includes this course.";
-  if (kind === "course" && courseId && owned.courseIds.has(courseId)) return "You already own this course.";
+/** Why a checkout shouldn't start (a notice code), or null. Server-side, so nobody pays twice. */
+export function checkoutBlockReason(kind: CheckoutKind, owned: OwnedAccess, courseId?: string): NoticeCode | null {
+  if (owned.lifetime) return "has-lifetime";
+  if (kind === "monthly" && owned.activeSubscription) return "has-subscription";
+  // Cancelled but still in the paid period: a new subscription would bill twice for the overlap.
+  if (kind === "monthly" && owned.allAccess) return "resume-subscription";
+  if (kind === "course" && owned.allAccess) return "all-access-includes";
+  if (kind === "course" && courseId && owned.courseIds.has(courseId)) return "owns-course";
   return null;
 }

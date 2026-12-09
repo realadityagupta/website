@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/user";
+import type { NoticeCode } from "@/lib/notices";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { startCheckout } from "@/modules/payments/checkout";
 
@@ -24,16 +25,16 @@ export async function GET(request: NextRequest) {
   }
 
   const limit = await rateLimit("checkout", await clientKey(user.id), 10, 60);
-  if (!limit.ok) return notice(url, "/account", "Too many checkout attempts. Please wait a minute and try again.");
+  if (!limit.ok) return notice(url, "/account", "checkout-rate-limited");
 
   const outcome = await startCheckout(user, { kind, courseSlug }, url.origin);
   if (outcome.type === "redirect") return NextResponse.redirect(outcome.url, 303);
-  return notice(url, outcome.back, outcome.message);
+  return notice(url, outcome.back, outcome.notice);
 }
 
-/** Back to a page with a message the page shows in a banner. */
-function notice(base: URL, path: string, message: string) {
+/** Back to a page with a notice code the banner turns into a message. */
+function notice(base: URL, path: string, code: NoticeCode) {
   const target = new URL(path, base);
-  target.searchParams.set("notice", message);
+  target.searchParams.set("notice", code);
   return NextResponse.redirect(target, 303);
 }

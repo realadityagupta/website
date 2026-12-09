@@ -76,10 +76,13 @@ describe("checkoutBlockReason", () => {
     expect(checkoutBlockReason("monthly", none)).toBeNull();
   });
   it("stops paying twice", () => {
-    expect(checkoutBlockReason("course", { ...none, courseIds: new Set(["c1"]) }, "c1")).toMatch(/already own/);
-    expect(checkoutBlockReason("course", { ...none, allAccess: true }, "c1")).toMatch(/All-Access already/);
-    expect(checkoutBlockReason("monthly", { ...none, allAccess: true, activeSubscription: true })).toMatch(/already have an All-Access/);
-    expect(checkoutBlockReason("lifetime", { ...none, lifetime: true })).toMatch(/Lifetime/);
+    expect(checkoutBlockReason("course", { ...none, courseIds: new Set(["c1"]) }, "c1")).toBe("owns-course");
+    expect(checkoutBlockReason("course", { ...none, allAccess: true }, "c1")).toBe("all-access-includes");
+    expect(checkoutBlockReason("monthly", { ...none, allAccess: true, activeSubscription: true })).toBe("has-subscription");
+    expect(checkoutBlockReason("lifetime", { ...none, lifetime: true })).toBe("has-lifetime");
+  });
+  it("stops a second subscription while a cancelled one still grants access", () => {
+    expect(checkoutBlockReason("monthly", { ...none, allAccess: true, activeSubscription: false })).toBe("resume-subscription");
   });
   it("allows upgrading from monthly to lifetime", () => {
     expect(checkoutBlockReason("lifetime", { ...none, allAccess: true, activeSubscription: true })).toBeNull();

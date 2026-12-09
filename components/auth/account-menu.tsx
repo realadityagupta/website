@@ -31,8 +31,11 @@ function Menu({ label, trigger, triggerClassName, children }: { label: string; t
   const menuId = useId();
 
   // Only visible items: the phone-only page links are hidden on wider screens.
+  // checkVisibility() needs Safari 17.4+; getClientRects() is empty for display:none elsewhere.
   const items = () =>
-    [...(menuRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])].filter((item) => item.checkVisibility());
+    [...(menuRef.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])].filter((item) =>
+      typeof item.checkVisibility === "function" ? item.checkVisibility() : item.getClientRects().length > 0,
+    );
 
   useEffect(() => {
     if (!open) return;
