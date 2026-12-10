@@ -8,7 +8,7 @@ import { TopicIcon } from "@/components/catalog/topic-icon";
 import { Curriculum } from "@/components/course/curriculum";
 import { LearnerActions, LearnerCurriculum, LearnerProgress, staticCurriculum } from "@/components/course/learner";
 import { Trailer } from "@/components/course/trailer";
-import { SiteFooter } from "@/components/landing/closing";
+import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/landing/hero";
 import { ButtonLink } from "@/components/ui/button";
 import { IconChip } from "@/components/ui/icon-chip";
@@ -136,7 +136,7 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
               glyph={course.glyph}
             />
           ) : (
-            <CourseThumb course={course} lit="left" />
+            <CourseThumb course={course} lit="left" eager />
           )}
           <div className="p-6 md:p-7">
             <p className="text-display leading-none">{formatPrice(course.price)}</p>
@@ -166,10 +166,10 @@ async function CourseContent({ params }: PageProps<"/courses/[slug]">) {
         <LearnerProgress course={course} />
       </Suspense>
 
-      <Section id="curriculum" glow="right" className="scroll-mt-6">
+      <Section id="curriculum" glow="right" className="scroll-mt-24">
         <div className="grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div>
-            <Eyebrow className="text-muted-foreground">About This Course</Eyebrow>
+            <Eyebrow icon="info" className="text-muted-foreground">About This Course</Eyebrow>
             <h2 className="mt-5 text-title">
               What You&apos;ll <Accent>Learn</Accent>
             </h2>

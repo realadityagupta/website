@@ -47,6 +47,12 @@ export default defineConfig({
         // grace@example.test is the fake Google user. Gil (GitHub) stays a student.
         ADMIN_EMAILS: "grace@example.test",
         // Uploads are tested separately. Leaving these empty checks the admin works without them.
+        // Tests trigger failures on purpose (forged webhooks, refunds); keep them out of Sentry.
+        NEXT_PUBLIC_SENTRY_DSN: "",
+        // Ask AI renders (a key is "set") but can never reach a real model or spend quota:
+        // the fake Gemini key is rejected and there is no Groq fallback.
+        GEMINI_API_KEY: "playwright-fake-gemini-key",
+        GROQ_API_KEY: "",
         IMAGEKIT_PUBLIC_KEY: "",
         IMAGEKIT_PRIVATE_KEY: "",
         IMAGEKIT_URL_ENDPOINT: "",

@@ -1,4 +1,5 @@
 import "server-only";
+import * as Sentry from "@sentry/nextjs";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db/client";
 import { courses, plans } from "@/db/schema";
@@ -45,7 +46,10 @@ export async function startCheckout(user: CurrentUser, request: CheckoutRequest,
   if (!productId) return { type: "blocked", notice: "not-available", back };
 
   const reason = checkoutBlockReason(request.kind, await getOwnedAccess(user.id), courseId);
-  if (reason) return { type: "blocked", notice: reason, back: courseId ? back : "/account" };
+  if (reason) {
+    Sentry.metrics.count("checkout.blocked", 1, { attributes: { kind: request.kind, reason } });
+    return { type: "blocked", notice: reason, back: courseId ? back : "/account" };
+  }
 
   try {
     const checkout = await polar().checkouts.create({
@@ -58,9 +62,12 @@ export async function startCheckout(user: CurrentUser, request: CheckoutRequest,
       success_url: `${origin}/checkout/success?checkout_id={CHECKOUT_ID}`,
       return_url: `${origin}${back}`,
     });
+    Sentry.metrics.count("checkout.started", 1, { attributes: { kind: request.kind } });
     return { type: "redirect", url: checkout.url };
   } catch (error) {
     console.error("[checkout] Polar checkout creation failed", polarErrorMessage(error));
+    // The buyer saw "try again"; this is a sale that didn't happen.
+    Sentry.captureException(error, { tags: { flow: "checkout", kind: request.kind } });
     return { type: "blocked", notice: "checkout-failed", back };
   }
 }

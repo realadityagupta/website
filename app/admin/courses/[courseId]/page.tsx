@@ -25,7 +25,7 @@ async function EditCoursePageContent({ params }: PageProps<"/admin/courses/[cour
 
   return (
     <>
-      <PageHeader
+      <PageHeader icon="pencil"
         eyebrow="Edit Course"
         back={{ href: "/admin/courses", label: "All courses" }}
         title={course.title}

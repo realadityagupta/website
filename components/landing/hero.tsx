@@ -1,5 +1,6 @@
 import { HeaderAccount } from "@/components/auth/header-account";
 import { GlassKeycap } from "@/components/landing/glass-keycap";
+import { StickyHeader } from "@/components/site/sticky-header";
 import { Brand } from "@/components/ui/brand";
 import { BurinHatch } from "@/components/ui/hero-burin-hatch";
 import { Callout, Connector, Reticle } from "@/components/ui/hud";
@@ -8,22 +9,19 @@ import { Accent, Eyebrow, Section } from "@/components/ui/section";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { site } from "@/lib/site";
 
+/** The header on public pages: full at the top, a compact pill once you scroll (StickyHeader). */
 export function SiteHeader() {
   return (
-    <header className="frame flex h-20 items-center justify-between text-on-page-top">
-      <Brand className="text-lead" />
-      <nav aria-label="Main" className="hidden items-center gap-7 text-lead font-semibold tracking-tight md:flex lg:gap-11">
-        {site.nav.map((item) => (
-          <a key={item.href} href={item.href} className="transition-opacity duration-200 hover:opacity-60">
-            {item.label}
-          </a>
-        ))}
-      </nav>
-      <div className="flex items-center gap-3">
-        <HeaderAccount />
-        <ThemeToggle />
-      </div>
-    </header>
+    <StickyHeader
+      brand={<Brand markClassName="size-16 group-data-compact/header:size-11" />}
+      nav={site.nav}
+      actions={
+        <>
+          <HeaderAccount />
+          <ThemeToggle />
+        </>
+      }
+    />
   );
 }
 
@@ -31,6 +29,7 @@ export function Statement() {
   return (
     <BurinHatch
       eyebrow="Video Lessons · Real Code · Free Previews"
+      eyebrowIcon="code"
       headline={[
         "Programming Courses,",
         <span key="accent-line">
@@ -47,7 +46,7 @@ export function Statement() {
 export function Approach() {
   return (
     <Section glow="left" aria-label="Our approach">
-      <Eyebrow className="text-muted-foreground">Our Approach</Eyebrow>
+      <Eyebrow icon="compass" className="text-muted-foreground">Our Approach</Eyebrow>
 
       <div className="mt-10 grid items-center gap-y-10 lg:mt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,33rem)_minmax(0,1fr)] lg:grid-rows-[auto_auto]">
         <h2 className="text-title lg:contents">

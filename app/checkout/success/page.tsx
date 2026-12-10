@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Confirming Your Purchase", robots: {
  */
 export default function CheckoutSuccessPage() {
   return (
-    <AuthShell eyebrow="Thank You">
+    <AuthShell icon="check" eyebrow="Thank You">
       <h1 className="mt-5 text-title">
         Payment <Accent>Received</Accent>
       </h1>

@@ -1,4 +1,5 @@
 import "server-only";
+import * as Sentry from "@sentry/nextjs";
 import { cache } from "react";
 import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db/client";
@@ -69,6 +70,13 @@ export async function getOwnedAccess(userId: string): Promise<OwnedAccess> {
   };
 }
 
+/** The visitor's plan as a short Sentry tag value. */
+export function planTag(owned: OwnedAccess): "lifetime" | "all-access" | "courses" | "none" {
+  if (owned.lifetime) return "lifetime";
+  if (owned.allAccess) return "all-access";
+  return owned.courseIds.size > 0 ? "courses" : "none";
+}
+
 export type AccessSummary = Awaited<ReturnType<typeof getAccessSummary>>;
 
 /** Human-facing list for the account page. */
@@ -114,5 +122,8 @@ export async function getAccessSummary(userId: string) {
 export const getViewerAccess = cache(async () => {
   const user = await getCurrentUser();
   if (!user) return null;
-  return { user, owned: await getOwnedAccess(user.id) };
+  const owned = await getOwnedAccess(user.id);
+  // Lets Sentry show whether an issue hits paying customers ("plan:lifetime").
+  Sentry.setTag("plan", planTag(owned));
+  return { user, owned };
 });

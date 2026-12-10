@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-const tokens = {
+/** Syntax colours for code-display kinds; shared with the typing preview. */
+export const tokens = {
   keyword: "text-code-keyword",
   fn: "text-code-function",
   string: "text-code-string",

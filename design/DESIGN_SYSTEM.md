@@ -101,9 +101,9 @@ Each visual motif in the reference has one component.
 | Reference motif | Component | File |
 |---|---|---|
 | Colour and mood of the slides, without the slide edges | `Section` with `glow` | `ui/section.tsx` |
-| Small label over a title | `Eyebrow`, `SectionHeader` | `ui/section.tsx` |
+| Small label over a title, led by a mark icon | `Eyebrow`, `SectionHeader` (both take `icon`) | `ui/section.tsx` |
 | Italic emphasis in a heading | `Accent` | `ui/section.tsx` |
-| Mint square | `SignalSquare` | `ui/section.tsx` |
+| Mint mark icon (replaced the plain mint square) | `Mark`, and `Eyebrow`'s required `icon` (a name from `markIcons`, Lucide) | `ui/section.tsx` |
 | Concentric targeting geometry | `Reticle` | `ui/hud.tsx` |
 | Glowing point | `Node` | `ui/hud.tsx` |
 | Chamfered elbow line | `Connector` | `ui/hud.tsx` |
@@ -150,7 +150,7 @@ Working screens (lesson player, dashboard, admin) stay quiet: `field-page` or a 
 
 ## Page recipes
 
-**Marketing page:** a `field-page` wrapper, then the header, a statement, and a run of `Section`s, each opening with `SectionHeader`. Alternate `glow` sides for rhythm, and end on `Eclipse`.
+**Marketing page:** a `field-page` wrapper, then the header, a statement, and a run of `Section`s, each opening with `SectionHeader`. Alternate `glow` sides for rhythm, and end on `SiteFooter` (`components/site/footer.tsx`), whose faint edge-to-edge wordmark closes the page.
 
 **App page:** a `field-page` wrapper, the header, a `text-title` heading, and content directly on the background, divided by hairlines.
 
@@ -169,3 +169,11 @@ When shadcn is installed, keep the existing `components/ui/button.tsx` rather th
 - It works at 390px, 820px and 1440px with no clipped content.
 - Focus rings are visible and interactive elements are reachable by keyboard.
 - Decorative art has `aria-hidden`.
+
+## Icons
+
+Use **Lucide** (`lucide-react`) line icons at `strokeWidth` 1.5 (2 for the small marks). Eyebrows and small labels take a mark icon by name from `markIcons` in `ui/section.tsx`, chosen to mean something (for example `play` for lessons and `scale` for legal). Add new names there instead of drawing ad-hoc squares or dots. Icons beside text are decorative (`aria-hidden`), because the text carries the meaning.
+
+## Header
+
+`SiteHeader` (`components/site/sticky-header.tsx`) stays on screen. It's full and transparent at the top, and becomes a compact frosted pill once you scroll. On the landing page, the link for the section in view is highlighted. Anything else that's sticky must sit below it (`top-[5.25rem]` or lower), and `[id]` targets get `scroll-margin-top: 6rem` in `globals.css`.

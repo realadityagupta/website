@@ -17,7 +17,7 @@ async function AdminCoursesPageContent() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader icon="library"
         eyebrow="Catalog"
         title={
           <>

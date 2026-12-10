@@ -3,6 +3,7 @@ import { PageSkeleton } from "@/components/admin/page-skeleton";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DeleteLessonButton } from "@/components/admin/delete-lesson-button";
+import { LessonAiPanel } from "@/components/admin/lesson-ai-panel";
 import { LessonForm } from "@/components/admin/lesson-form";
 import { MediaUpload } from "@/components/admin/media-upload";
 import { PageHeader } from "@/components/admin/page-header";
@@ -13,6 +14,8 @@ import { updateLesson } from "@/modules/courses/actions";
 import { getLessonForAdmin } from "@/modules/courses/queries";
 
 export const metadata: Metadata = { title: "Edit Lesson" };
+// Generating a long lesson's summary (a server action on this page) makes several AI calls.
+export const maxDuration = 300;
 
 async function EditLessonPageContent({ params }: PageProps<"/admin/courses/[courseId]/lessons/[lessonId]">) {
   await requireAdmin();
@@ -22,7 +25,7 @@ async function EditLessonPageContent({ params }: PageProps<"/admin/courses/[cour
 
   return (
     <>
-      <PageHeader
+      <PageHeader icon="list"
         eyebrow={lesson.sectionTitle}
         back={{ href: `/admin/courses/${courseId}`, label: lesson.courseTitle }}
         title={lesson.title}
@@ -42,7 +45,7 @@ async function EditLessonPageContent({ params }: PageProps<"/admin/courses/[cour
             }}
           />
         </Card>
-        <aside className="xl:sticky xl:top-8 xl:self-start">
+        <aside className="grid gap-6 xl:sticky xl:top-8 xl:self-start">
           <Card>
             <h2 className="mb-1 text-caption font-medium">Video</h2>
             <p className="mb-4 text-micro text-muted-foreground">
@@ -54,6 +57,7 @@ async function EditLessonPageContent({ params }: PageProps<"/admin/courses/[cour
               enabled={imagekitEnv() !== null}
             />
           </Card>
+          <LessonAiPanel lessonId={lesson.id} />
         </aside>
       </div>
     </>

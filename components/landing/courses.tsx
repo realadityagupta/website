@@ -16,7 +16,7 @@ export async function Courses() {
 
   return (
     <Section id="courses" glow="center">
-      <SectionHeader eyebrow="Course Catalog">
+      <SectionHeader eyebrow="Course Catalog" icon="library">
         Start With What You <Accent>Need Next</Accent>
       </SectionHeader>
       <p className="mt-4 max-w-[46ch] text-lead text-muted-foreground">

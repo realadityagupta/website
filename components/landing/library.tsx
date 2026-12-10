@@ -5,7 +5,7 @@ import type { CSSProperties } from "react";
 import { CourseThumb } from "@/components/catalog/course-thumb";
 import { ButtonLink } from "@/components/ui/button";
 import { Reveal, trackSpotlight } from "@/components/ui/motion";
-import { SignalSquare } from "@/components/ui/section";
+import { Mark } from "@/components/ui/section";
 import type { CatalogCourse } from "@/content/catalog";
 import { cn } from "@/lib/utils";
 
@@ -96,7 +96,7 @@ export function Library({ items, plan }: { items: LibraryItem[]; plan: "Lifetime
     <section aria-labelledby="library-heading" className="mt-10">
       <div className="flex items-center justify-between gap-4">
         <h3 id="library-heading" className="flex items-center gap-3 font-mono text-micro tracking-[0.18em] text-muted-foreground uppercase">
-          <SignalSquare className="size-2" />
+          <Mark icon="book" />
           Your Library
           {plan && <span className="rounded-full bg-signal px-2 py-0.5 tracking-normal text-background normal-case">{plan}</span>}
         </h3>

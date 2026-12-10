@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/user";
 import { polar, polarConfigured, polarErrorMessage } from "@/lib/polar/client";
@@ -22,7 +23,10 @@ export async function GET(request: NextRequest) {
       "notice",
       status === 404 || status === 422 ? "no-billing-history" : "billing-unavailable",
     );
-    if (status !== 404 && status !== 422) console.error("[billing-portal]", polarErrorMessage(error));
+    if (status !== 404 && status !== 422) {
+      console.error("[billing-portal]", polarErrorMessage(error));
+      Sentry.captureException(error, { tags: { flow: "billing-portal" } });
+    }
     return NextResponse.redirect(back, 303);
   }
 }

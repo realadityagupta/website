@@ -17,7 +17,7 @@ async function AdminOverviewPageContent() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader icon="dashboard"
         eyebrow="Overview"
         title={
           <>

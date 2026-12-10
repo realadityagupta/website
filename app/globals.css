@@ -83,3 +83,92 @@
   background: none;
   font-size: inherit;
 }
+
+/*
+ * Sentry's "Report a Problem" form (see ReportProblemButton). It renders in a
+ * shadow root under #sentry-feedback; these variables pass the site's tokens in,
+ * so it follows the dark/light toggle. Mapped from differently named tokens,
+ * because the widget's --foreground/--background would otherwise refer to themselves.
+ */
+#sentry-feedback {
+  --font-family: var(--font-sans);
+  --background: var(--popover);
+  --foreground: var(--popover-foreground);
+  --accent-background: var(--primary);
+  --accent-foreground: var(--primary-foreground);
+  --success-color: var(--signal);
+  --error-color: var(--destructive);
+  --outline: 2px solid var(--signal);
+  --box-shadow: 0 24px 64px -16px rgb(0 0 0 / 0.45);
+}
+
+/* The site header stays on screen (StickyHeader), so in-page links land below it. */
+[id] {
+  scroll-margin-top: 6rem;
+}
+
+/* The brand emblem (components/ui/brand.tsx). ------------------------------ */
+.brand-mark {
+  transition: width 0.3s var(--ease-soft, ease-out), height 0.3s var(--ease-soft, ease-out);
+}
+
+/* The outer ring draws itself in once, on load. */
+.brand-mark-outer {
+  stroke-dasharray: 1;
+  animation: brand-draw 1.2s var(--ease-soft, ease-out) both;
+}
+
+/* A short arc on each ring, so a turning circle visibly turns. */
+.brand-mark-trail {
+  stroke-dasharray: 0.08 0.92;
+  stroke-linecap: round;
+}
+
+/* Outer ring and name revolve clockwise; the inner ring counter to it. */
+.brand-mark-orbit,
+.brand-mark-inner {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: brand-revolve 24s linear infinite;
+}
+.brand-mark-inner {
+  animation-duration: 14s;
+  animation-direction: reverse;
+}
+
+/* Three meridians a third of a turn apart read as a globe turning in place. */
+.brand-mark-meridian {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: brand-meridian 9s ease-in-out infinite alternate;
+}
+.brand-mark-meridian:nth-of-type(2) {
+  animation-delay: -3s;
+}
+.brand-mark-meridian:nth-of-type(3) {
+  animation-delay: -6s;
+}
+
+@keyframes brand-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes brand-revolve {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes brand-meridian {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(-1);
+  }
+}

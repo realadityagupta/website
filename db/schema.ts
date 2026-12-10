@@ -21,6 +21,8 @@ export const purchaseStatus = pgEnum("purchase_status", ["PAID", "PARTIALLY_REFU
 export const entitlementScope = pgEnum("entitlement_scope", ["COURSE", "ALL_ACCESS"]);
 export const entitlementSource = pgEnum("entitlement_source", ["COURSE_PURCHASE", "LIFETIME_PURCHASE", "SUBSCRIPTION"]);
 export const operationStatus = pgEnum("operation_status", ["PENDING", "DONE", "FAILED"]);
+export const transcriptSource = pgEnum("transcript_source", ["UPLOAD", "PASTE", "WHISPER"]);
+export const summaryStatus = pgEnum("summary_status", ["NONE", "PROCESSING", "DONE", "FAILED"]);
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -152,6 +154,55 @@ export const lessonProgress = pgTable(
 );
 
 export type LessonProgress = typeof lessonProgress.$inferSelect;
+
+/**
+ * AI data for one lesson (AI_FEATURES.md): its transcript and the cached
+ * summary. Kept apart from lessons so lessons.summary (the short description)
+ * is never touched, and so big transcripts stay out of lesson queries.
+ */
+export const lessonAi = pgTable("lesson_ai", {
+  lessonId: uuid("lesson_id")
+    .primaryKey()
+    .references(() => lessons.id, { onDelete: "cascade" }),
+  transcript: text("transcript").notNull().default(""),
+  transcriptSource: transcriptSource("transcript_source"),
+  transcriptUpdatedAt: timestamp("transcript_updated_at", { withTimezone: true }),
+  /** Markdown from the model, rendered without raw HTML. */
+  summary: text("summary").notNull().default(""),
+  summaryStatus: summaryStatus("summary_status").notNull().default("NONE"),
+  /** A short, safe reason for the admin; never a raw provider error. */
+  summaryError: text("summary_error"),
+  summaryModel: text("summary_model"),
+  summaryUpdatedAt: timestamp("summary_updated_at", { withTimezone: true }),
+  /** Set while generating, so two clicks can't spend the quota twice. */
+  processingStartedAt: timestamp("processing_started_at", { withTimezone: true }),
+});
+
+/** A learner's private Ask AI question about a lesson, and the answer. */
+export const aiQuestions = pgTable(
+  "ai_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    /** neon_auth.user.id */
+    userId: uuid("user_id").notNull(),
+    lessonId: uuid("lesson_id")
+      .notNull()
+      .references(() => lessons.id, { onDelete: "cascade" }),
+    question: text("question").notNull(),
+    answer: text("answer").notNull(),
+    model: text("model").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("ai_questions_user_lesson_idx").on(t.userId, t.lessonId, t.createdAt),
+    // Usage counts: a learner's answers in the last 24 hours, and the site's.
+    index("ai_questions_user_created_idx").on(t.userId, t.createdAt),
+    index("ai_questions_created_idx").on(t.createdAt),
+  ],
+);
+
+export type LessonAi = typeof lessonAi.$inferSelect;
+export type AiQuestion = typeof aiQuestions.$inferSelect;
 
 /**
  * Fixed-window request counters for rate limiting (Plan.md, assumption 14).

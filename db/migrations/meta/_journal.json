@@ -29,6 +29,20 @@
       "when": 1796820965592,
       "tag": "0003_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796907230098,
+      "tag": "0004_ai",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796909345416,
+      "tag": "0005_ai_usage",
+      "breakpoints": true
     }
   ]
 }

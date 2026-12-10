@@ -1,4 +1,5 @@
 import "server-only";
+import * as Sentry from "@sentry/nextjs";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { auth } from "@/lib/auth/server";
@@ -22,6 +23,9 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
   const { data } = await auth.getSession();
   const user = data?.user;
   if (!user) return null;
+  // Errors in this request show which account they affected: the ID only, never
+  // the name or email (Privacy Policy). Support can look it up from the user's email.
+  Sentry.setUser({ id: user.id });
   return {
     id: user.id,
     name: user.name,

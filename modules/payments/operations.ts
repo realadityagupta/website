@@ -1,4 +1,5 @@
 import "server-only";
+import * as Sentry from "@sentry/nextjs";
 import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { polarOperations, subscriptions } from "@/db/schema";
@@ -53,6 +54,13 @@ export async function runDueOperations(limit = 20): Promise<{ done: number; fail
         .where(eq(polarOperations.id, operation.id));
       failed += 1;
       console.error("[polar-operations] attempt failed", { id: operation.id, attempts, status });
+      // Out of retries: a Lifetime buyer's old subscription may still renew. Needs a person.
+      if (attempts >= MAX_ATTEMPTS) {
+        Sentry.captureException(error, {
+          tags: { flow: "polar-operations", operation: operation.type },
+          extra: { operationId: operation.id, attempts },
+        });
+      }
     }
   }
   return { done, failed };

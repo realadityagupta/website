@@ -5,7 +5,7 @@ import { Accent, Eyebrow, Section } from "@/components/ui/section";
 export function Faq() {
   return (
     <Section id="faq" glow="center">
-      <Eyebrow className="justify-center text-muted-foreground">Questions</Eyebrow>
+      <Eyebrow icon="help" className="justify-center text-muted-foreground">Questions</Eyebrow>
       <h2 className="mt-5 text-center text-title">
         Frequently
         <br />
