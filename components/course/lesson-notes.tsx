@@ -51,8 +51,11 @@ const components: Components = {
 /**
  * Lesson notes from the admin's Markdown. Raw HTML is never rendered
  * (react-markdown escapes it), and code blocks are highlighted on the server.
+ * `noImages` is for AI output: an image there could be told (by text in a
+ * transcript) to load a URL carrying the learner's question to another site,
+ * so images are dropped entirely.
  */
-export async function LessonNotes({ markdown }: { markdown: string }) {
+export async function LessonNotes({ markdown, noImages = false }: { markdown: string; noImages?: boolean }) {
   // Cached by its input: the same notes are highlighted once, and an edit makes a new entry.
   "use cache";
   cacheLife("max");
@@ -62,6 +65,7 @@ export async function LessonNotes({ markdown }: { markdown: string }) {
         remarkPlugins={[remarkGfm]}
         rehypePlugins={[[rehypeShiki, { theme, fallbackLanguage: "text", lazy: true }]]}
         components={components}
+        {...(noImages ? { disallowedElements: ["img"], unwrapDisallowed: true } : {})}
       >
         {markdown}
       </MarkdownAsync>

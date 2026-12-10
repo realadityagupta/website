@@ -10,5 +10,8 @@ const { baseUrl, cookieSecret } = readAuthEnv();
  */
 export const auth = createNeonAuth({
   baseUrl,
-  cookies: { secret: cookieSecret },
+  // getSession() trusts the signed session-data cookie until it expires, without
+  // asking the auth server. 60 s (default 300) bounds how long another device
+  // stays signed in after the account is deleted or its sessions are revoked.
+  cookies: { secret: cookieSecret, sessionDataTtl: 60 },
 });

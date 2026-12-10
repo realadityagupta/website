@@ -106,7 +106,7 @@ function Exchange({ item, latest = false }: { item: Item; latest?: boolean }) {
         <div className="min-w-0 flex-1">
           <p className="text-caption font-medium">AI Assistant</p>
           <div className="[&>.lesson-notes>*:first-child]:mt-2">
-            <LessonNotes markdown={item.answer} />
+            <LessonNotes markdown={item.answer} noImages />
           </div>
           <div className="-ml-2">
             <CopyAnswer text={item.answer} />
@@ -180,14 +180,14 @@ function SummarySection({ summary }: { summary: { summary: string; updatedAt: Da
       </div>
       {summary ? (
         <>
-          <LessonNotes markdown={overview} />
+          <LessonNotes markdown={overview} noImages />
           {rest && (
             <details className="group">
               <summary className="cursor-pointer list-none text-caption font-medium text-foreground underline decoration-signal underline-offset-4 [&::-webkit-details-marker]:hidden">
                 <span className="group-open:hidden">Show key points and takeaways</span>
                 <span className="hidden group-open:inline">Show less</span>
               </summary>
-              <LessonNotes markdown={rest} />
+              <LessonNotes markdown={rest} noImages />
             </details>
           )}
           <p className="mt-4 text-micro text-muted-foreground">
