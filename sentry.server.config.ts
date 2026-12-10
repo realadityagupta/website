@@ -10,8 +10,9 @@ Sentry.init({
     // Logs: console.warn and console.error (e.g. the [polar-webhook] and [checkout]
     // messages) become searchable Sentry Logs, linked to the request's trace.
     Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
-    // Forwards the browser's events from /monitoring to Sentry. Only events for
-    // this project's DSN, so it can't be used as an open proxy.
-    Sentry.serveTunnelIntegration({ path: TUNNEL_PATH }),
+    // Tunnel settings for app/monitoring/route.ts, which answers the requests:
+    // only events for this project's DSN are forwarded, so it can't be used as
+    // an open proxy. intercept: false, so the route is the one path everywhere.
+    Sentry.serveTunnelIntegration({ path: TUNNEL_PATH, intercept: false }),
   ],
 });
