@@ -1,36 +1,95 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Meridian
 
-## Getting Started
+An online course platform for in-depth programming courses. Visitors can watch free preview lessons, then buy a single course, subscribe to All-Access monthly, or buy Lifetime access.
 
-First, run the development server:
+> "Meridian" is a placeholder brand name. Change it in `lib/site.ts`.
+
+## Features
+
+- **Courses and lessons**: video lessons with written notes and code highlighting. Free previews need no account.
+- **Sign-in**: Google or GitHub only, through Neon Auth. There are no passwords.
+- **Payments**: Polar is the merchant of record, selling single courses, All-Access (monthly) and Lifetime.
+- **Progress tracking**: the player saves the playback position, and lessons can be marked complete.
+- **Ask AI**: a lesson assistant using Google Gemini, with Groq as the fallback. It has daily limits per user and for the whole site.
+- **Admin area** (`/admin`): edit courses and lessons, upload videos and thumbnails to ImageKit, and set plan prices.
+- **Monitoring**: Sentry for errors, logs, the cron monitor, and session replays recorded only when an error happens.
+- **Legal pages**: Terms, Privacy and Refunds, written for India (see `LEGAL_REVIEW.md`).
+
+## Tech stack
+
+| Area | Tool |
+|---|---|
+| Framework | Next.js 16 (App Router, Cache Components), React 19, TypeScript |
+| Styling | Tailwind CSS 4 |
+| Database | Neon Postgres with Drizzle ORM |
+| Auth | Neon Auth (Better Auth) |
+| Payments | Polar |
+| Video and images | ImageKit |
+| AI | Gemini and Groq (free tiers) |
+| Monitoring | Sentry |
+| Tests | Vitest (unit), Playwright (end-to-end) |
+
+## Getting started
+
+Requirements: Node.js 20.9 or newer, and accounts on Neon, ImageKit and Polar (use the sandbox). Sentry and the AI keys are optional.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then fill in the values; each one is explained in the file
+npm run db:migrate           # create the database tables
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+To open `/admin`, add your email to `ADMIN_EMAILS` and sign in with Google or GitHub using that email.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` / `npm start` | Make a production build, then run it |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run the unit tests |
+| `npm run test:e2e` | Run the Playwright tests. They create and delete data, so set `TEST_DATABASE_URL` to a separate Neon branch |
+| `npm run db:generate` | Make a migration after you change `db/schema.ts` |
+| `npm run db:migrate` | Apply migrations |
+| `npm run media:prune` | Delete ImageKit files that no course or lesson uses |
+| `npm run ai:transcribe` | Transcribe a lesson video with Groq Whisper |
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+app/          Pages and API routes (courses, lessons, checkout, account, admin, webhooks, cron)
+components/   UI, grouped by area (landing, course, admin, payments, ui, ...)
+modules/      Business logic: access, account, ai, courses, learning, media, payments
+lib/          Shared helpers: auth, site config (lib/site.ts), Polar and ImageKit clients, rate limits
+db/           Drizzle schema and migrations
+content/      Landing page text, legal text, testimonials
+tests/        unit/ (Vitest) and e2e/ (Playwright)
+scripts/      Maintenance scripts
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Deployment
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The app is set up for **Vercel**. `vercel.json` runs a cron job every 15 minutes at `/api/cron/polar`. The job retries queued Polar calls and reconciles subscriptions.
 
-## Deploy on Vercel
+1. Import the GitHub repository into Vercel.
+2. Add every variable from `.env.example` for the Production environment. `DATABASE_URL` and `IMAGEKIT_URL_ENDPOINT` are also needed at build time. Use new values for `NEON_AUTH_COOKIE_SECRET` and `CRON_SECRET` (`openssl rand -base64 32`).
+3. Run `npm run db:migrate` against the production database.
+4. In Neon Auth, add your domain as a trusted domain. In the Google and GitHub OAuth apps, set the callback URLs (see `.env.example`).
+5. Create the Polar webhook at `https://<your-domain>/api/webhooks/polar` (API version 2026-10).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+**Plan note:** Vercel's free Hobby plan is non-commercial and allows only daily cron jobs. Selling courses needs Vercel Pro, or another host. On a host without cron, use a free scheduler such as cron-job.org. Have it call `/api/cron/polar` every 15 minutes with the header `Authorization: Bearer <CRON_SECRET>`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Going live with real payments
+
+- Set `POLAR_SERVER=production`, along with the production `POLAR_ACCESS_TOKEN` and `POLAR_WEBHOOK_SECRET`. Keep `.env.local` on sandbox.
+- Use a separate production database. Sandbox Polar product IDs don't work in production. After switching, re-save each paid course and plan in `/admin`, which creates their products in your live Polar organization.
+- Test with one real low-price purchase and a refund.
+
+## Other docs
+
+- `Plan.md`: architecture, decisions and build phases
+- `AI_FEATURES.md`: how Ask AI and transcription work, and their limits
+- `LEGAL_REVIEW.md`: notes on the legal pages and what to do before launch
+- `design/`: design system and course catalog
