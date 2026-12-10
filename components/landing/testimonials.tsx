@@ -2,10 +2,10 @@ import { testimonials } from "@/content/testimonials";
 import { Marquee } from "@/components/ui/marquee";
 import { Accent, Section, SectionHeader } from "@/components/ui/section";
 import { InitialsAvatar, TestimonialCard } from "@/components/ui/testimonial-card";
+import { cn } from "@/lib/utils";
 
 /** Initials shown before the "+N" bubble. */
 const SHOWN = 6;
-import { cn } from "@/lib/utils";
 
 const columns = [
   { reviews: testimonials.slice(0, 4), seconds: 46, reverse: false, className: "" },
@@ -14,6 +14,7 @@ const columns = [
 ];
 
 export function Testimonials() {
+  if (testimonials.length === 0) return null;
   return (
     <Section id="reviews" glow="right">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:items-center xl:grid-cols-[minmax(0,3fr)_minmax(0,8fr)] xl:gap-14">

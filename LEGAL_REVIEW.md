@@ -22,7 +22,7 @@ These notes cover the Terms of Service (`/terms`), Privacy Policy (`/privacy`) a
 
 ## Still to do before launch
 
-1. **Contact email.** `site.legal.email` is still `support@example.com`. Set a real inbox. It's used for support, refunds, privacy requests and grievances.
+1. **Contact email.** Done (2026-12-11): `site.legal.email` is set to the support inbox.
 2. **Grievance contact.** The policy names Aditya Gupta at that email. Check what the DPDP Rules require for an individual Data Fiduciary when they apply: for example, a published contact, and response times.
 3. **Lawyer review** of everything below the line in each section, especially the limitation of liability, the indemnity, and transfers outside India.
 

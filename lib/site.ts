@@ -1,3 +1,6 @@
+import { testimonials } from "@/content/testimonials";
+
+
 export type Instructor = { name: string; bio: string; avatar: string };
 
 /**
@@ -22,14 +25,14 @@ export const site = {
   nav: [
     { label: "Lessons", href: "/#lessons" },
     { label: "Courses", href: "/#courses" },
-    { label: "Reviews", href: "/#reviews" },
+    ...(testimonials.length > 0 ? [{ label: "Reviews", href: "/#reviews" }] : []),
     { label: "Licenses", href: "/#licenses" },
     { label: "FAQ", href: "/#faq" },
   ],
   /**
    * Who runs the site and the promises the Terms and Privacy Policy make
    * (content/legal.ts). Confirmed by the operator on 2026-12-10; see
-   * LEGAL_REVIEW.md. Only `email` is still a placeholder: set it before launch.
+   * LEGAL_REVIEW.md.
    */
   legal: {
     operator: "Aditya Gupta",
@@ -37,8 +40,8 @@ export const site = {
     /** Governing law, and the courts with exclusive jurisdiction. */
     jurisdiction: "India",
     courts: "New Delhi",
-    /** Inbox for support, refunds, privacy requests and grievances. PLACEHOLDER. */
-    email: "support@example.com",
+    /** Inbox for support, refunds, privacy requests and grievances. */
+    email: "arnabgoswamireal0001@gmail.com",
     /** The contact for privacy complaints under India's DPDP Act. */
     grievanceOfficer: "Aditya Gupta",
     minimumAge: 18,
