@@ -1,10 +1,29 @@
+import {
+  ArrowLeftRight,
+  BadgePlus,
+  CalendarCheck,
+  CalendarOff,
+  CirclePlay,
+  CodeXml,
+  History,
+  Infinity as InfinityIcon,
+  LibraryBig,
+  MessageCircleQuestion,
+  NotebookText,
+  Receipt,
+  RefreshCw,
+  Sparkles,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
 import { Suspense } from "react";
 import { GlassCoin } from "@/components/landing/glass-coin";
 import { Spotlight } from "@/components/ui/motion";
 import { ButtonLink } from "@/components/ui/button";
-import { Accent, Section, SignalSquare } from "@/components/ui/section";
+import { Accent, Mark, Section } from "@/components/ui/section";
 import { licenses, purchaseAssurances } from "@/content/landing";
 import { cn } from "@/lib/utils";
+import { userDailyLimit } from "@/modules/ai/usage";
 import { formatPrice } from "@/components/catalog/course-card";
 import { PlanFinder } from "@/components/landing/plan-finder";
 import type { PlanPrices } from "@/lib/plan-finder";
@@ -19,17 +38,31 @@ const icons = {
   ),
 };
 
-function CheckMark({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 12 12"
-      aria-hidden="true"
-      className={cn("size-3 fill-none stroke-current stroke-[1.5]", className)}
-    >
-      <path d="m2 6.5 2.6 2.5L10 3.2" />
-    </svg>
-  );
+/** One Lucide line icon per plan feature (content/landing.ts `features[].icon`). */
+const featureIcons: Record<string, LucideIcon> = {
+  video: CirclePlay,
+  notes: NotebookText,
+  code: CodeXml,
+  progress: History,
+  summary: Sparkles,
+  ask: MessageCircleQuestion,
+  updates: RefreshCw,
+  noExpiry: CalendarOff,
+  library: LibraryBig,
+  newCourse: BadgePlus,
+  invoice: Receipt,
+  cancel: CalendarCheck,
+  forever: InfinityIcon,
+  instant: Zap,
+  swap: ArrowLeftRight,
+};
+
+/** "{aiLimit}" in a note becomes the live Ask AI allowance, e.g. "10/day". */
+function featureNote(note: string | undefined): string | null {
+  if (!note) return null;
+  return note.replace("{aiLimit}", `${userDailyLimit()}/day`);
 }
+
 
 type PlanButtonProps = { id: string; href: string; cta: string; featured: boolean };
 
@@ -85,9 +118,8 @@ export async function Licenses() {
 
       <div className="mt-2 flex items-center justify-center gap-4 font-mono text-micro tracking-[0.18em] text-muted-foreground uppercase">
         <span aria-hidden="true" className="h-px w-16 bg-linear-to-r from-transparent to-line md:w-32" />
-        <SignalSquare className="size-2" />
+        <Mark icon="tag" />
         Pricing
-        <SignalSquare className="size-2" />
         <span aria-hidden="true" className="h-px w-16 bg-linear-to-l from-transparent to-line md:w-32" />
       </div>
       <h2 className="mt-5 text-center text-title">
@@ -135,14 +167,19 @@ export async function Licenses() {
             <p className="mt-5 text-caption font-medium">{license.intro}</p>
 
             <ul className="mt-4 mb-8 flex-1 space-y-3 text-caption text-muted-foreground">
-              {license.features.map((feature) => (
-                <li key={feature} className="flex gap-3">
-                  <span className="grid size-5 shrink-0 place-items-center rounded-[5px] border border-border bg-glass text-foreground">
-                    <CheckMark />
-                  </span>
-                  {feature}
-                </li>
-              ))}
+              {license.features.map((feature) => {
+                const Icon = featureIcons[feature.icon] ?? Sparkles;
+                const note = featureNote("note" in feature ? feature.note : undefined);
+                return (
+                  <li key={feature.text} className="flex gap-3">
+                    <Icon aria-hidden="true" strokeWidth={1.5} className="mt-px size-[1.125rem] shrink-0 text-signal" />
+                    <span>
+                      <span className="text-foreground/90">{feature.text}</span>
+                      {note && <span className="whitespace-nowrap text-muted-foreground/80"> ({note})</span>}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
 
             <Suspense fallback={<PlanButton {...license} />}>

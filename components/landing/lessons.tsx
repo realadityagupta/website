@@ -1,38 +1,22 @@
-import { CodeWindow, Tok } from "@/components/ui/code-window";
+import { LessonPreview, type Segment } from "@/components/landing/lesson-preview";
 import { Callout, Connector } from "@/components/ui/hud";
 import { IconChip } from "@/components/ui/icon-chip";
 import { Reveal } from "@/components/ui/motion";
 import { Accent, Section, SectionHeader } from "@/components/ui/section";
-import { Stat } from "@/components/ui/stat";
 
-const sample = [
-  <>
-    <Tok k="keyword">async function</Tok> <Tok k="fn">retry</Tok>&lt;<Tok k="type">T</Tok>&gt;(task: () =&gt; <Tok k="type">Promise</Tok>&lt;<Tok k="type">T</Tok>&gt;, attempts = <Tok k="number">3</Tok>) {"{"}
-  </>,
-  <>
-    {"  "}<Tok k="keyword">for</Tok> (<Tok k="keyword">let</Tok> i = <Tok k="number">1</Tok>; ; i++) {"{"}
-  </>,
-  <>
-    {"    "}<Tok k="keyword">try</Tok> {"{"}
-  </>,
-  <>
-    {"      "}<Tok k="keyword">return await</Tok> <Tok k="fn">task</Tok>();
-  </>,
-  <>
-    {"    "}{"}"} <Tok k="keyword">catch</Tok> (err) {"{"}
-  </>,
-  <>
-    {"      "}<Tok k="keyword">if</Tok> (i === attempts) <Tok k="keyword">throw</Tok> err;
-  </>,
-  <>
-    {"      "}<Tok k="comment">{"// Back off: 200ms, 400ms, 800ms"}</Tok>
-  </>,
-  <>
-    {"      "}<Tok k="keyword">await</Tok> <Tok k="fn">sleep</Tok>(<Tok k="number">2</Tok> ** i * <Tok k="number">100</Tok>);
-  </>,
-  <>{"    }"}</>,
-  <>{"  }"}</>,
-  <>{"}"}</>,
+/** The sample lesson code, as text plus syntax colour, so it can be typed out. */
+const sample: Segment[][] = [
+  [{ t: "async function", k: "keyword" }, { t: " " }, { t: "retry", k: "fn" }, { t: "<" }, { t: "T", k: "type" }, { t: ">(task: () => " }, { t: "Promise", k: "type" }, { t: "<" }, { t: "T", k: "type" }, { t: ">, attempts = " }, { t: "3", k: "number" }, { t: ") {" }],
+  [{ t: "  " }, { t: "for", k: "keyword" }, { t: " (" }, { t: "let", k: "keyword" }, { t: " i = " }, { t: "1", k: "number" }, { t: "; ; i++) {" }],
+  [{ t: "    " }, { t: "try", k: "keyword" }, { t: " {" }],
+  [{ t: "      " }, { t: "return await", k: "keyword" }, { t: " " }, { t: "task", k: "fn" }, { t: "();" }],
+  [{ t: "    } " }, { t: "catch", k: "keyword" }, { t: " (err) {" }],
+  [{ t: "      " }, { t: "if", k: "keyword" }, { t: " (i === attempts) " }, { t: "throw", k: "keyword" }, { t: " err;" }],
+  [{ t: "      " }, { t: "// Back off: 200ms, 400ms, 800ms", k: "comment" }],
+  [{ t: "      " }, { t: "await", k: "keyword" }, { t: " " }, { t: "sleep", k: "fn" }, { t: "(" }, { t: "2", k: "number" }, { t: " ** i * " }, { t: "100", k: "number" }, { t: ");" }],
+  [{ t: "    }" }],
+  [{ t: "  }" }],
+  [{ t: "}" }],
 ];
 
 const features = [
@@ -52,7 +36,7 @@ const features = [
 export function Lessons() {
   return (
     <Section id="lessons" glow="right">
-      <SectionHeader eyebrow="Inside a Lesson">
+      <SectionHeader eyebrow="Inside a Lesson" icon="play">
         Code You Can <Accent>Actually Read</Accent>
       </SectionHeader>
 
@@ -80,15 +64,8 @@ export function Lessons() {
 
         <div className="relative lg:pr-24">
           <Reveal>
-            <CodeWindow filename="retry.ts" meta="Lesson preview" lines={sample} highlight={[8]} />
+            <LessonPreview filename="retry.ts" meta="Lesson preview" lines={sample} highlight={[8]} progress={60} />
           </Reveal>
-          <Stat
-            label="Course Progress"
-            value="60%"
-            className="mt-4 sm:absolute sm:right-0 sm:-bottom-6 sm:mt-0 sm:w-52 lg:right-4"
-          >
-            Example of the progress you see as you work through a course.
-          </Stat>
         </div>
       </div>
     </Section>

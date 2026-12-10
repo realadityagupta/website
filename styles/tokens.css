@@ -39,6 +39,8 @@
 
   /* The mint accent: small squares, active states, key data. Never large fills. */
   --signal: #82d9ce;
+  /* Running low, e.g. 2 AI questions left. Not an error. */
+  --warning: #f0c98f;
   /* HUD geometry: reticles, connectors, rails. */
   --line: rgb(214 240 235 / 0.34);
   /* Translucent panel fill, always paired with a backdrop blur. */
@@ -107,6 +109,7 @@
   --ring: #1f7f74;
 
   --signal: #1f7f74;
+  --warning: #8a5a12;
   --line: rgb(15 56 52 / 0.32);
   --glass: rgb(255 255 255 / 0.6);
   --glass-hover: rgb(255 255 255 / 0.85);
@@ -167,6 +170,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-signal: var(--signal);
+  --color-warning: var(--warning);
   --color-line: var(--line);
   --color-glass: var(--glass);
   --color-glass-hover: var(--glass-hover);
@@ -215,6 +219,11 @@
   --text-hero--line-height: 1.04;
   --text-hero--letter-spacing: -0.05em;
   --text-hero--font-weight: 400;
+  /* The footer's edge-to-edge brand name. Decorative, so it can outgrow display. */
+  --text-wordmark: clamp(5rem, 21vw, 21rem);
+  --text-wordmark--line-height: 0.8;
+  --text-wordmark--letter-spacing: -0.065em;
+  --text-wordmark--font-weight: 300;
   --text-title: clamp(2rem, 1.45rem + 2.2vw, 3.5rem);
   --text-title--line-height: 1.04;
   --text-title--letter-spacing: -0.045em;
@@ -247,6 +256,27 @@
   --animate-float: float 7s ease-in-out infinite;
   --animate-spin-slow: spin 90s linear infinite;
   --animate-node-pulse: node-pulse 2.8s ease-out infinite;
+  /* The AI mark while it works: the same ring, quicker. */
+  --animate-node-think: node-pulse 1.1s ease-out infinite;
+  /* A placeholder line while an answer is written. */
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  /* A text cursor: on, off, on. */
+  --animate-caret: caret 1.05s steps(2, jump-none) infinite;
+
+  @keyframes caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
   --animate-rise: rise 0.9s var(--ease-soft) both;
   --animate-pop: pop 0.18s var(--ease-soft) both;
 

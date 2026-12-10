@@ -1,16 +1,18 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Eyebrow } from "@/components/ui/section";
+import { Eyebrow, type MarkIcon } from "@/components/ui/section";
 
 /** Every admin page opens the same way the landing sections do: eyebrow, title, actions. */
 export function PageHeader({
   eyebrow,
+  icon,
   title,
   description,
   back,
   actions,
 }: {
   eyebrow: string;
+  icon: MarkIcon;
   title: ReactNode;
   description?: ReactNode;
   back?: { href: string; label: string };
@@ -24,7 +26,7 @@ export function PageHeader({
             ← {back.label}
           </Link>
         )}
-        <Eyebrow className="text-muted-foreground">{eyebrow}</Eyebrow>
+        <Eyebrow icon={icon} className="text-muted-foreground">{eyebrow}</Eyebrow>
         <h1 className="mt-4 text-title">{title}</h1>
         {description && <p className="mt-3 max-w-[60ch] text-body text-muted-foreground">{description}</p>}
       </div>

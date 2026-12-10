@@ -18,6 +18,7 @@ export const NOTICES = {
   "billing-off": "Billing isn't set up yet.",
   "no-billing-history": "There's no billing history on this account yet.",
   "billing-unavailable": "Billing is unavailable right now. Please try again.",
+  "account-deleted": "Your account has been deleted. Thanks for learning with us.",
 } as const;
 
 export type NoticeCode = keyof typeof NOTICES;

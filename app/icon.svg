@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none" stroke="#1d3b26">
+  <circle cx="50" cy="50" r="49" fill="#ffffff" stroke="none"/>
+  <circle cx="50" cy="50" r="47" stroke-width="3"/>
+  <g fill="#1d3b26" stroke="none" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">
+    <text x="50" y="21.2" transform="rotate(-90 50 50)">N</text>
+    <text x="50" y="21.2" transform="rotate(-45 50 50)">M</text>
+    <text x="50" y="21.2">E</text>
+    <text x="50" y="21.2" transform="rotate(45 50 50)">R</text>
+    <text x="50" y="21.2" transform="rotate(90 50 50)">I</text>
+    <text x="50" y="21.2" transform="rotate(135 50 50)">D</text>
+    <text x="50" y="21.2" transform="rotate(180 50 50)">I</text>
+    <text x="50" y="21.2" transform="rotate(225 50 50)">A</text>
+  </g>
+  <circle cx="50" cy="50" r="24" stroke-width="2.5"/>
+  <g stroke-width="2">
+    <circle cx="50" cy="50" r="17"/>
+    <ellipse cx="50" cy="50" rx="8" ry="17"/>
+    <path d="M50 33v34M33 50h34M35.6 41Q50 47 64.4 41M35.6 59Q50 53 64.4 59"/>
+  </g>
+</svg>

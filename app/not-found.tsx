@@ -9,7 +9,7 @@ export default function NotFound() {
         <Brand className="text-lead" />
       </header>
       <main className="frame flex flex-1 flex-col items-center justify-center py-20 text-center">
-        <Eyebrow className="justify-center text-on-page-muted">Error 404</Eyebrow>
+        <Eyebrow icon="search" className="justify-center text-on-page-muted">Error 404</Eyebrow>
         <h1 className="mt-5 text-display text-on-page">
           Page <Accent>Not Found</Accent>
         </h1>

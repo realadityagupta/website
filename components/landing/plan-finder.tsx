@@ -1,43 +1,91 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  ArrowRight,
+  BookCopy,
+  BookOpen,
+  Box,
+  CalendarDays,
+  CalendarOff,
+  CalendarRange,
+  CircleCheck,
+  CirclePlay,
+  CodeXml,
+  History,
+  Info,
+  Infinity as InfinityIcon,
+  LayoutGrid,
+  LibraryBig,
+  NotebookText,
+  RefreshCw,
+  Sparkles,
+  TrendingDown,
+  type LucideIcon,
+} from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ButtonLink } from "@/components/ui/button";
-import { IconChip } from "@/components/ui/icon-chip";
 import { Reveal, Spotlight } from "@/components/ui/motion";
-import { Accent, SignalSquare } from "@/components/ui/section";
+import { Accent, Mark } from "@/components/ui/section";
 import { courseAnswers, durationAnswers, recommendPlan, type PlanId, type PlanPrices } from "@/lib/plan-finder";
 import { cn } from "@/lib/utils";
 
-const plans: Record<PlanId, { name: string; href: string; cta: string; facts: [string, string, string] }> = {
+type Fact = { icon: LucideIcon; text: string };
+const plans: Record<PlanId, { name: string; href: string; cta: string; icon: LucideIcon; facts: [Fact, Fact, Fact] }> = {
   single: {
     name: "Single Course",
     href: "#courses",
     cta: "Choose a Course",
-    facts: ["The course you pick, complete", "No renewals", "Yours to keep, no expiry"],
+    icon: Box,
+    facts: [
+      { icon: BookOpen, text: "The course you pick, complete" },
+      { icon: CalendarOff, text: "No renewals" },
+      { icon: InfinityIcon, text: "Yours to keep, no expiry" },
+    ],
   },
   monthly: {
     name: "All-Access",
     href: "/checkout?kind=monthly",
     cta: "Get All-Access",
-    facts: ["Every course, plus new releases", "Renews monthly, cancel any time", "Access runs to the end of the paid month"],
+    icon: LayoutGrid,
+    facts: [
+      { icon: LibraryBig, text: "Every course, plus new releases" },
+      { icon: RefreshCw, text: "Renews monthly, cancel any time" },
+      { icon: CalendarRange, text: "Access runs to the end of the paid month" },
+    ],
   },
   lifetime: {
     name: "Lifetime",
     href: "/checkout?kind=lifetime",
     cta: "Get Lifetime",
-    facts: ["Every course, plus new releases", "One payment, no renewals", "Yours to keep, no expiry"],
+    icon: InfinityIcon,
+    facts: [
+      { icon: LibraryBig, text: "Every course, plus new releases" },
+      { icon: CalendarOff, text: "One payment, no renewals" },
+      { icon: InfinityIcon, text: "Yours to keep, no expiry" },
+    ],
   },
+};
+
+/** An icon for each answer tile. */
+const answerIcons: Record<string, LucideIcon> = {
+  one: BookOpen,
+  few: BookCopy,
+  many: LibraryBig,
+  weeks: CalendarDays,
+  months: CalendarRange,
+  year: InfinityIcon,
 };
 
 const order: PlanId[] = ["single", "monthly", "lifetime"];
 
-const includes: { label: string; icon: ReactNode }[] = [
-  { label: "Video lessons", icon: <path d="M8 5.5v13l10-6.5z" /> },
-  { label: "Written notes", icon: <path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M10 12h5M10 15.5h5" /> },
-  { label: "Readable code", icon: <path d="m8.5 7-5 5 5 5M15.5 7l5 5-5 5M13.5 4.5l-3 15" /> },
-  { label: "Source files", icon: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" /> },
-  { label: "Saved progress", icon: <path d="M12 4.5a7.5 7.5 0 1 0 7.5 7.5M12 8v4l2.5 2M19.5 4.5v4h-4" /> },
-  { label: "Free updates", icon: <path d="M19.5 12a7.5 7.5 0 0 1-13 5.1M4.5 12a7.5 7.5 0 0 1 13-5.1M17.5 3.5v3.4h-3.4M6.5 20.5v-3.4h3.4" /> },
+// Only what every plan really includes (no downloads: the product has none).
+const includes: { label: string; icon: LucideIcon }[] = [
+  { label: "Video lessons", icon: CirclePlay },
+  { label: "Written notes", icon: NotebookText },
+  { label: "Readable code", icon: CodeXml },
+  { label: "AI summaries", icon: Sparkles },
+  { label: "Saved progress", icon: History },
+  { label: "Free updates", icon: RefreshCw },
 ];
 
 const money = (cents: number) => `$${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: cents % 100 ? 2 : 0, minimumFractionDigits: cents % 100 ? 2 : 0 })}`;
@@ -70,11 +118,13 @@ function useCountUp(target: number, duration = 600) {
 }
 
 function Choice<T extends string>({
+  step,
   legend,
   options,
   value,
   onChange,
 }: {
+  step: number;
   legend: string;
   options: readonly { id: T; label: string }[];
   value: T;
@@ -85,18 +135,32 @@ function Choice<T extends string>({
   const name = useId();
   return (
     <fieldset>
-      <legend className="text-caption font-medium">{legend}</legend>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {options.map((option) => (
-          // Styled from the input's real checked state, so the class never differs between server and client.
-          <label
-            key={option.id}
-            className="cursor-pointer rounded-full border border-border bg-card/60 px-4 py-2 text-caption text-muted-foreground transition-colors duration-300 ease-soft hover:border-line hover:text-foreground has-checked:border-signal has-checked:bg-signal has-checked:text-background has-focus-visible:ring-2 has-focus-visible:ring-ring"
-          >
-            <input type="radio" name={name} value={option.id} checked={value === option.id} onChange={() => onChange(option.id)} className="sr-only" />
-            {option.label}
-          </label>
-        ))}
+      <legend className="flex items-center gap-3 text-caption font-medium">
+        <span aria-hidden="true" className="grid size-6 place-items-center rounded-full border border-line font-mono text-micro text-signal">
+          {step}
+        </span>
+        {legend}
+      </legend>
+      <div className="mt-4 grid grid-cols-3 gap-2.5">
+        {options.map((option) => {
+          const Icon = answerIcons[option.id];
+          return (
+            // Styled from the input's real checked state, so the class never differs between server and client.
+            <label
+              key={option.id}
+              className="group/tile relative flex cursor-pointer flex-col gap-3 rounded-xl border border-border bg-card/60 p-3.5 text-caption text-muted-foreground backdrop-blur-md transition-[border-color,background-color,color,box-shadow,transform] duration-300 ease-soft hover:-translate-y-0.5 hover:border-line hover:text-foreground has-checked:border-signal has-checked:bg-signal/10 has-checked:text-foreground has-checked:shadow-[0_0_0_3px_color-mix(in_oklab,var(--signal)_18%,transparent),0_12px_28px_-14px_var(--node-glow)] has-focus-visible:ring-2 has-focus-visible:ring-ring"
+            >
+              <input type="radio" name={name} value={option.id} checked={value === option.id} onChange={() => onChange(option.id)} className="sr-only" />
+              {Icon && <Icon aria-hidden="true" strokeWidth={1.5} className="size-5 text-muted-foreground transition-colors group-has-checked/tile:text-signal" />}
+              <span className="font-medium">{option.label}</span>
+              <CircleCheck
+                aria-hidden="true"
+                strokeWidth={2}
+                className="absolute top-2.5 right-2.5 size-4 scale-50 text-signal opacity-0 transition-[opacity,transform] duration-300 ease-soft group-has-checked/tile:scale-100 group-has-checked/tile:opacity-100"
+              />
+            </label>
+          );
+        })}
       </div>
     </fieldset>
   );
@@ -106,10 +170,16 @@ function CostBar({ plan, cost, max, best }: { plan: PlanId; cost: number; max: n
   const shown = useCountUp(cost);
   return (
     <li className="grid grid-cols-[6.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 text-caption">
-      <span className={cn(best ? "font-medium" : "text-muted-foreground")}>{plans[plan].name.replace(" Course", "")}</span>
+      <span className={cn("flex items-center gap-1.5", best ? "font-medium" : "text-muted-foreground")}>
+        {plans[plan].name.replace(" Course", "")}
+        {best && <CircleCheck aria-hidden="true" strokeWidth={2} className="size-3.5 text-signal" />}
+      </span>
       <span className="h-2 overflow-hidden rounded-full bg-muted">
         <span
-          className={cn("block h-full rounded-full transition-[width] duration-700 ease-soft", best ? "bg-signal" : "bg-line")}
+          className={cn(
+            "block h-full rounded-full transition-[width,background-color] duration-700 ease-soft",
+            best ? "bg-signal shadow-[0_0_12px_var(--node-glow)]" : "bg-line",
+          )}
           style={{ width: `${Math.max(4, (cost / max) * 100)}%` }}
         />
       </span>
@@ -136,7 +206,7 @@ export function PlanFinder({ prices, currentPlan }: { prices: PlanPrices; curren
     <div className="mt-24">
       <div className="text-center">
         <p className="inline-flex items-center gap-3 font-mono text-micro tracking-[0.18em] text-muted-foreground uppercase">
-          <SignalSquare className="size-2" />
+          <Mark icon="target" />
           Find Your Plan
         </p>
         <h3 className="mt-4 text-title">
@@ -146,9 +216,10 @@ export function PlanFinder({ prices, currentPlan }: { prices: PlanPrices; curren
 
       <div className="mt-10 grid items-center gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
         <Reveal className="space-y-8">
-          <Choice legend="How many courses do you want to take?" options={courseAnswers} value={courses} onChange={setCourses} />
-          <Choice legend="How long will you keep learning?" options={durationAnswers} value={duration} onChange={setDuration} />
-          <p className="max-w-[44ch] text-caption text-muted-foreground">
+          <Choice step={1} legend="How many courses do you want to take?" options={courseAnswers} value={courses} onChange={setCourses} />
+          <Choice step={2} legend="How long will you keep learning?" options={durationAnswers} value={duration} onChange={setDuration} />
+          <p className="flex max-w-[48ch] gap-2 text-caption text-muted-foreground">
+            <Info aria-hidden="true" strokeWidth={1.5} className="mt-0.5 size-4 shrink-0" />
             Costs use today&apos;s prices: a typical course, All-Access by the month, and Lifetime once.
           </p>
         </Reveal>
@@ -167,11 +238,22 @@ export function PlanFinder({ prices, currentPlan }: { prices: PlanPrices; curren
             ) : (
               <>
                 <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-micro font-medium text-signal uppercase">Recommended for you</p>
-                    <p key={result.best} className="mt-2 animate-rise text-heading">
-                      {best.name}
-                    </p>
+                  <div className="flex items-start gap-4">
+                    <span key={result.best} className="grid size-12 shrink-0 animate-pop place-items-center rounded-xl border border-border bg-background/40 text-signal shadow-(--shadow-card)">
+                      <best.icon aria-hidden="true" strokeWidth={1.5} className="size-6" />
+                    </span>
+                    <div>
+                      <p className="flex items-center gap-2 text-micro font-medium text-signal uppercase">
+                        <span aria-hidden="true" className="relative flex size-2">
+                          <span className="absolute inset-0 animate-node-pulse rounded-full bg-signal" />
+                          <span className="relative size-2 rounded-full bg-signal" />
+                        </span>
+                        Recommended for you
+                      </p>
+                      <p key={result.best} className="mt-1.5 animate-rise text-heading">
+                        {best.name}
+                      </p>
+                    </div>
                   </div>
                   <p className="text-[2.25rem] leading-none tracking-[-0.04em] tabular-nums">{money(bestCost)}</p>
                 </div>
@@ -181,27 +263,30 @@ export function PlanFinder({ prices, currentPlan }: { prices: PlanPrices; curren
                     <CostBar key={plan} plan={plan} cost={result.costs[plan]} max={max} best={plan === result.best} />
                   ))}
                 </ul>
-                <p className="mt-4 text-micro text-muted-foreground">
-                  {result.savings > 0
-                    ? `${money(result.savings)} less than ${plans[result.versus].name} for what you told us.`
-                    : `Costs the same as ${plans[result.versus].name}, and includes more.`}
+                <p className="mt-5 flex items-center gap-2 rounded-lg bg-signal/10 px-3 py-2 text-caption">
+                  <TrendingDown aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0 text-signal" />
+                  <span>
+                    {result.savings > 0 ? (
+                      <>
+                        You save <strong className="font-medium">{money(result.savings)}</strong> vs {plans[result.versus].name} for what you told us.
+                      </>
+                    ) : (
+                      `Costs the same as ${plans[result.versus].name}, and includes more.`
+                    )}
+                  </span>
                 </p>
 
-                <ul className="mt-6 space-y-2 text-caption">
-                  {best.facts.map((fact) => (
-                    <li key={fact} className="flex items-center gap-2.5">
-                      <svg viewBox="0 0 12 12" aria-hidden="true" className="size-3 shrink-0 fill-none stroke-signal stroke-[1.6]">
-                        <path d="m2 6.5 2.6 2.5L10 3.2" />
-                      </svg>
-                      {fact}
+                <ul key={result.best} className="mt-6 grid gap-2.5 text-caption">
+                  {best.facts.map((fact, index) => (
+                    <li key={fact.text} style={{ animationDelay: `${index * 70}ms` }} className="flex animate-rise items-center gap-2.5">
+                      <fact.icon aria-hidden="true" strokeWidth={1.75} className="size-4 shrink-0 text-signal" />
+                      {fact.text}
                     </li>
                   ))}
                 </ul>
-                <ButtonLink href={best.href} className="mt-7 w-full gap-1.5">
+                <ButtonLink href={best.href} className="group/cta mt-7 w-full gap-1.5">
                   {best.cta}
-                  <svg viewBox="0 0 16 16" aria-hidden="true" className="size-3.5 fill-none stroke-current stroke-[1.6]">
-                    <path d="M3 8h9.5M9 4.5 12.5 8 9 11.5" />
-                  </svg>
+                  <ArrowRight aria-hidden="true" strokeWidth={1.75} className="size-4 transition-transform duration-300 group-hover/cta:translate-x-1" />
                 </ButtonLink>
               </>
             )}
@@ -215,7 +300,9 @@ export function PlanFinder({ prices, currentPlan }: { prices: PlanPrices; curren
           {includes.map((item, index) => (
             <li key={item.label}>
               <Reveal delay={index * 60} className="flex flex-col items-center gap-3 text-center text-caption text-muted-foreground">
-                <IconChip>{item.icon}</IconChip>
+                <span className="grid size-12 place-items-center rounded-xl border border-border bg-background/40 text-signal shadow-(--shadow-card)">
+                  <item.icon aria-hidden="true" strokeWidth={1.5} className="size-6" />
+                </span>
                 {item.label}
               </Reveal>
             </li>

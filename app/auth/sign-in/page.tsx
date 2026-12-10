@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function SignInPage() {
   return (
-    <AuthShell eyebrow="Sign In">
+    <AuthShell icon="login" eyebrow="Sign In">
       <h1 className="mt-5 text-title">
         Welcome <Accent>Back</Accent>
       </h1>

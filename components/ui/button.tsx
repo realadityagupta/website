@@ -48,9 +48,9 @@ export function Button({
  * Route Handlers that redirect off-site (/checkout goes to Polar, /api/billing
  * to the billing portal) need a full page load: a client-side <Link> fetches
  * them in the background and fails with "Failed to fetch". Same for in-page
- * hashes, which the browser scrolls to on its own.
+ * hashes, which the browser scrolls to on its own, and mailto: links.
  */
-const NATIVE_HREF = /^(#|\/(checkout|api)(\/|\?|#|$))/;
+const NATIVE_HREF = /^(#|mailto:|\/(checkout|api)(\/|\?|#|$))/;
 
 export function ButtonLink({
   variant,

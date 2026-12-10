@@ -1,25 +1,36 @@
 import { Suspense } from "react";
 import { AccountMenu, SignedOutMenu } from "@/components/auth/account-menu";
+import { SentryIdentity } from "@/components/site/sentry-identity";
 import { isAdmin } from "@/lib/auth/admin-access";
 import { site } from "@/lib/site";
 import { getContinueLesson } from "@/modules/learning/queries";
-import { getViewerAccess } from "@/modules/payments/entitlements";
+import { getViewerAccess, planTag } from "@/modules/payments/entitlements";
 
 /** Who's signed in, decided on the server and streamed into the static header. */
 async function Account() {
   const viewer = await getViewerAccess();
-  if (!viewer) return <SignedOutMenu nav={site.nav} />;
+  if (!viewer) {
+    return (
+      <>
+        <SentryIdentity userId={null} plan="signed-out" />
+        <SignedOutMenu nav={site.nav} />
+      </>
+    );
+  }
 
   const { user, owned } = viewer;
   return (
-    <AccountMenu
-      user={{ name: user.name, email: user.email, image: user.image }}
-      plan={owned.lifetime ? "Lifetime" : owned.allAccess ? "All-Access" : null}
-      courseCount={owned.courseIds.size}
-      resume={await getContinueLesson(user.id)}
-      admin={isAdmin(user)}
-      nav={site.nav}
-    />
+    <>
+      <SentryIdentity userId={user.id} plan={planTag(owned)} />
+      <AccountMenu
+        user={{ name: user.name, email: user.email, image: user.image }}
+        plan={owned.lifetime ? "Lifetime" : owned.allAccess ? "All-Access" : null}
+        courseCount={owned.courseIds.size}
+        resume={await getContinueLesson(user.id)}
+        admin={isAdmin(user)}
+        nav={site.nav}
+      />
+    </>
   );
 }
 

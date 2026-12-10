@@ -1,5 +1,6 @@
 import "server-only";
 import type { webhooks } from "@polar-sh/sdk/2026-10";
+import * as Sentry from "@sentry/nextjs";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import {
@@ -22,6 +23,25 @@ type Subscription = Extract<PolarEvent, { type: "subscription.updated" }>["data"
 
 // A constant format string, so a "%s" inside the message can't forge log output.
 const log = (message: string, detail?: Record<string, unknown>) => console.info("[polar-webhook] %s", message, detail ?? "");
+
+/**
+ * A payment Polar accepted that the app couldn't apply. Logged and sent to
+ * Sentry, because each one is a customer who paid and may not have access.
+ */
+function needsReview(message: string, detail: Record<string, string | null | undefined>) {
+  console.warn("[polar-webhook] %s", message, detail);
+  // A named error, not captureMessage: the server SDK attaches a stack to messages
+  // and Sentry would title the issue after this function. The fingerprint gives
+  // each kind of problem its own issue, grouping repeats of the same kind.
+  const error = new Error(message);
+  error.name = "PaymentNeedsReview";
+  Sentry.captureException(error, {
+    level: "warning",
+    tags: { flow: "polar-webhook" },
+    extra: detail,
+    fingerprint: ["payment-needs-review", message],
+  });
+}
 
 /**
  * Applies one verified webhook. Everything happens in one transaction: the
@@ -99,7 +119,7 @@ async function settledOrderStatus(tx: Tx, order: Order): Promise<{ status: Purch
 async function applyPaidOrder(tx: Tx, order: Order): Promise<boolean> {
   const userId = userIdFrom(order.metadata, order.customer?.external_id);
   if (!userId) {
-    log("order.paid without an app user; left for manual review", { orderId: order.id });
+    needsReview("order.paid without an app user", { orderId: order.id, customerId: order.customer_id });
     return false;
   }
   await linkCustomer(tx, userId, order.customer_id);
@@ -118,13 +138,14 @@ async function applyPaidOrder(tx: Tx, order: Order): Promise<boolean> {
         .insert(entitlements)
         .values({ userId, scope: "COURSE", courseId: course.id, sourceType: "COURSE_PURCHASE", sourceId: purchase.id })
         .onConflictDoNothing();
+      Sentry.metrics.count("purchase.completed", 1, { attributes: { kind: "course" } });
     }
     return false;
   }
 
   const [lifetime] = await tx.select({ kind: plans.kind }).from(plans).where(and(eq(plans.kind, "LIFETIME"), eq(plans.polarProductId, order.product_id)));
   if (!lifetime) {
-    log("order.paid for an unknown product", { orderId: order.id, productId: order.product_id });
+    needsReview("order.paid for an unknown product", { orderId: order.id, productId: order.product_id });
     return false;
   }
   const [purchase] = await tx
@@ -137,6 +158,7 @@ async function applyPaidOrder(tx: Tx, order: Order): Promise<boolean> {
     .insert(entitlements)
     .values({ userId, scope: "ALL_ACCESS", sourceType: "LIFETIME_PURCHASE", sourceId: purchase.id })
     .onConflictDoNothing();
+  Sentry.metrics.count("purchase.completed", 1, { attributes: { kind: "lifetime" } });
 
   // Plan.md: lifetime is granted first; any monthly plan is then cancelled at
   // period end, with no refund. The Polar call goes through the outbox.
@@ -170,6 +192,7 @@ async function applyOrderStatus(tx: Tx, order: Order) {
     : await tx.update(lifetimePurchases).set(update).where(eq(lifetimePurchases.polarOrderId, order.id)).returning({ id: lifetimePurchases.id });
   const purchase = course ?? lifetime;
   if (!purchase || status !== "REFUNDED") return;
+  Sentry.metrics.count("purchase.refunded", 1, { attributes: { kind: course ? "course" : "lifetime" } });
 
   await tx
     .update(entitlements)
@@ -191,7 +214,7 @@ async function applyOrderStatus(tx: Tx, order: Order) {
 export async function applySubscription(tx: Tx, sub: Subscription) {
   const userId = userIdFrom(sub.metadata, sub.customer?.external_id);
   if (!userId) {
-    log("subscription without an app user; left for manual review", { subscriptionId: sub.id });
+    needsReview("subscription without an app user", { subscriptionId: sub.id, customerId: sub.customer_id });
     return;
   }
   // Only the All-Access monthly product grants access.
@@ -225,6 +248,7 @@ export async function applySubscription(tx: Tx, sub: Subscription) {
   await linkCustomer(tx, userId, sub.customer_id);
 
   const access = subscriptionAccess(sub);
+  Sentry.metrics.count("subscription.update", 1, { attributes: { status: sub.status, active: access.active } });
   if (access.active) {
     await tx
       .insert(entitlements)

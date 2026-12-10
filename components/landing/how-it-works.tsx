@@ -14,7 +14,7 @@ const stepIcons = [
 export function HowItWorks() {
   return (
     <Section glow="left">
-      <SectionHeader eyebrow="How It Works">
+      <SectionHeader eyebrow="How It Works" icon="route">
         From First Lesson <Accent>to Production</Accent>
       </SectionHeader>
 

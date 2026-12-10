@@ -1,4 +1,36 @@
 import type { ComponentProps, ReactNode } from "react";
+import {
+  Activity,
+  BadgeCheck,
+  BookOpenCheck,
+  CircleCheck,
+  CircleHelp,
+  CirclePlay,
+  CodeXml,
+  Compass,
+  Gift,
+  History,
+  Info,
+  LayoutDashboard,
+  LibraryBig,
+  ListVideo,
+  LogIn,
+  Mail,
+  MessageSquareQuote,
+  PencilLine,
+  Plus,
+  Rocket,
+  Route,
+  Scale,
+  SearchX,
+  ShieldCheck,
+  Sparkle,
+  Tag,
+  Target,
+  TriangleAlert,
+  UserRound,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const glows = {
@@ -34,32 +66,68 @@ export function Section({
   );
 }
 
-/** The small mint square that punctuates eyebrows. */
-export function SignalSquare({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn("block size-3.5 shrink-0 bg-mint-300", className)}
-    />
-  );
+/**
+ * The small mint icons that mark eyebrows and labels (they replaced the plain
+ * mint square). Chosen by name, so client components can pass them too.
+ */
+export const markIcons = {
+  play: CirclePlay,
+  library: LibraryBig,
+  route: Route,
+  quote: MessageSquareQuote,
+  tag: Tag,
+  help: CircleHelp,
+  compass: Compass,
+  rocket: Rocket,
+  code: CodeXml,
+  scale: Scale,
+  mail: Mail,
+  user: UserRound,
+  login: LogIn,
+  check: CircleCheck,
+  search: SearchX,
+  alert: TriangleAlert,
+  info: Info,
+  list: ListVideo,
+  activity: Activity,
+  dashboard: LayoutDashboard,
+  pencil: PencilLine,
+  plus: Plus,
+  badge: BadgeCheck,
+  sparkle: Sparkle,
+  target: Target,
+  book: BookOpenCheck,
+  history: History,
+  shield: ShieldCheck,
+  gift: Gift,
+} satisfies Record<string, LucideIcon>;
+
+export type MarkIcon = keyof typeof markIcons;
+
+/** One mint mark icon, sized to sit beside small text. Decorative. */
+export function Mark({ icon, className }: { icon: MarkIcon; className?: string }) {
+  const Icon = markIcons[icon];
+  return <Icon aria-hidden="true" strokeWidth={2} className={cn("size-3.5 shrink-0 text-signal", className)} />;
 }
 
-/** Mono label above a heading. Colour is inherited. */
+/** Mono label above a heading, led by a mark icon. Colour is inherited. */
 export function Eyebrow({
+  icon,
   children,
   className,
 }: {
+  icon: MarkIcon;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <p
       className={cn(
-        "flex items-center gap-3 font-mono text-micro tracking-[0.18em] uppercase",
+        "flex items-center gap-2.5 font-mono text-micro tracking-[0.18em] uppercase",
         className,
       )}
     >
-      <SignalSquare className="size-2" />
+      <Mark icon={icon} />
       {children}
     </p>
   );
@@ -77,16 +145,20 @@ export function Accent({ children }: { children: ReactNode }) {
 /** Eyebrow and heading, the same way every section opens. */
 export function SectionHeader({
   eyebrow,
+  icon,
   children,
   className,
 }: {
   eyebrow: string;
+  icon: MarkIcon;
   children: ReactNode;
   className?: string;
 }) {
   return (
     <div className={className}>
-      <Eyebrow className="text-muted-foreground">{eyebrow}</Eyebrow>
+      <Eyebrow icon={icon} className="text-muted-foreground">
+        {eyebrow}
+      </Eyebrow>
       <h2 className="mt-5 max-w-[17em] text-title">{children}</h2>
     </div>
   );

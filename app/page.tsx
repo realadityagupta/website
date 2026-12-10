@@ -1,4 +1,5 @@
-import { Closing, SiteFooter } from "@/components/landing/closing";
+import { Closing } from "@/components/landing/closing";
+import { SiteFooter } from "@/components/site/footer";
 import { Courses } from "@/components/landing/courses";
 import { Faq } from "@/components/landing/faq";
 import { Approach, SiteHeader, Statement } from "@/components/landing/hero";
@@ -7,7 +8,6 @@ import { Lessons } from "@/components/landing/lessons";
 import { Licenses } from "@/components/landing/licenses";
 import { Testimonials } from "@/components/landing/testimonials";
 import { TopicsBand } from "@/components/landing/topics-band";
-import { Eclipse } from "@/components/ui/eclipse";
 
 export default function Home() {
   return (
@@ -26,7 +26,6 @@ export default function Home() {
         <Closing />
       </main>
       <SiteFooter />
-      <Eclipse className="top-[calc(100%-19rem)] md:top-[calc(100%-22rem)]" />
     </div>
   );
 }

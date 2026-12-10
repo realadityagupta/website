@@ -146,7 +146,7 @@ export function CourseCatalog({ courses }: { courses: CatalogCourse[] }) {
 
   return (
     <div className="mt-10">
-      <div className="sticky top-3 z-30 flex items-center gap-3 rounded-full border border-border bg-background/85 p-1.5 backdrop-blur-xl">
+      <div className="sticky top-[5.25rem] z-30 flex items-center gap-3 rounded-full border border-border bg-background/85 p-1.5 backdrop-blur-xl">
         <SearchBox value={query} onChange={search} suggestions={suggestions} />
         <p
           aria-live="polite"

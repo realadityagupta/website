@@ -1,6 +1,6 @@
 import { topics } from "@/content/landing";
 import { Marquee } from "@/components/ui/marquee";
-import { SignalSquare } from "@/components/ui/section";
+import { Mark } from "@/components/ui/section";
 
 export function TopicsBand() {
   return (
@@ -8,7 +8,7 @@ export function TopicsBand() {
       {topics.map((topic) => (
         <span key={topic} className="flex items-center gap-10 text-title whitespace-nowrap text-muted-foreground">
           {topic}
-          <SignalSquare className="size-2.5" />
+          <Mark icon="sparkle" className="size-5" />
         </span>
       ))}
     </Marquee>

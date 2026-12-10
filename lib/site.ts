@@ -26,6 +26,26 @@ export const site = {
     { label: "Licenses", href: "/#licenses" },
     { label: "FAQ", href: "/#faq" },
   ],
+  /**
+   * Who runs the site and the promises the Terms and Privacy Policy make
+   * (content/legal.ts). Confirmed by the operator on 2026-12-10; see
+   * LEGAL_REVIEW.md. Only `email` is still a placeholder: set it before launch.
+   */
+  legal: {
+    operator: "Aditya Gupta",
+    location: "New Delhi, India",
+    /** Governing law, and the courts with exclusive jurisdiction. */
+    jurisdiction: "India",
+    courts: "New Delhi",
+    /** Inbox for support, refunds, privacy requests and grievances. PLACEHOLDER. */
+    email: "support@example.com",
+    /** The contact for privacy complaints under India's DPDP Act. */
+    grievanceOfficer: "Aditya Gupta",
+    minimumAge: 18,
+    shutdownNoticeDays: 30,
+    deletionDays: 30,
+    paymentRecordYears: 8,
+  },
   // Widened so "not set yet" isn't mistaken for "never set".
   instructor: instructor as Instructor | null,
   refundGuarantee: refundGuarantee as string | null,

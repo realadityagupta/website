@@ -14,7 +14,7 @@ async function NewCoursePageContent() {
   await requireAdmin();
   return (
     <>
-      <PageHeader
+      <PageHeader icon="plus"
         eyebrow="New Course"
         back={{ href: "/admin/courses", label: "All courses" }}
         title={

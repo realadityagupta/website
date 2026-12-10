@@ -1,5 +1,7 @@
 "use server";
 
+import * as Sentry from "@sentry/nextjs";
+import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
 import { refresh, updateTag } from "next/cache";
 import { z } from "zod";
@@ -19,7 +21,7 @@ const priceSchema = z.coerce
  * Saves a plan price and pushes it to Polar. Plan.md, assumption 9: a new
  * price applies to new purchases only; existing subscribers keep theirs.
  */
-export async function updatePlanPrice(kind: "MONTHLY" | "LIFETIME", _state: FormState, formData: FormData): Promise<FormState> {
+async function updatePlanPriceImpl(kind: "MONTHLY" | "LIFETIME", _state: FormState, formData: FormData): Promise<FormState> {
   await requireAdmin();
   const price = priceSchema.safeParse(formData.get("price"));
   if (!price.success) return { errors: { price: price.error.issues[0].message } };
@@ -29,4 +31,9 @@ export async function updatePlanPrice(kind: "MONTHLY" | "LIFETIME", _state: Form
   updateTag(CATALOG_TAG);
   refresh();
   return sync.ok ? { ok: true, message: "Saved and synced with Polar." } : { ok: true, message: `Saved, but Polar wasn't updated: ${sync.error}` };
+}
+
+/** updatePlanPrice, traced in Sentry: its timing, and errors named after the action. */
+export async function updatePlanPrice(kind: "MONTHLY" | "LIFETIME", state: FormState, formData: FormData): Promise<FormState> {
+  return Sentry.withServerActionInstrumentation("updatePlanPrice", { headers: await headers() }, () => updatePlanPriceImpl(kind, state, formData));
 }

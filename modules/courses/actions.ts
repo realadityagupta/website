@@ -1,5 +1,7 @@
 "use server";
 
+import * as Sentry from "@sentry/nextjs";
+import { headers } from "next/headers";
 import { and, asc, desc, eq, gt, like, lt, max, ne, or, sql } from "drizzle-orm";
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
@@ -82,7 +84,7 @@ export async function updateCourse(courseId: string, _state: FormState, formData
 }
 
 /** The admin's "Sync with Polar" button. */
-export async function syncCourseWithPolar(courseId: string): Promise<FormState> {
+async function syncCourseWithPolarImpl(courseId: string): Promise<FormState> {
   await requireAdmin();
   const result = await syncCourseProduct(parseId(courseId));
   updateTag(CATALOG_TAG);
@@ -95,7 +97,7 @@ export async function syncCourseWithPolar(courseId: string): Promise<FormState> 
  * never, and can be deleted only if it was never published, because once
  * published someone may have bought it.
  */
-export async function setCourseStatus(courseId: string, next: CourseStatus): Promise<FormState> {
+async function setCourseStatusImpl(courseId: string, next: CourseStatus): Promise<FormState> {
   await requireAdmin();
   const id = parseId(courseId);
   const [course] = await db.select().from(courses).where(eq(courses.id, id));
@@ -323,4 +325,14 @@ export async function moveLesson(lessonId: string, direction: "up" | "down"): Pr
   });
   updateTag(CATALOG_TAG);
   refresh();
+}
+
+/** setCourseStatus, traced in Sentry: its timing, and errors named after the action. */
+export async function setCourseStatus(courseId: string, next: CourseStatus): Promise<FormState> {
+  return Sentry.withServerActionInstrumentation("setCourseStatus", { headers: await headers() }, () => setCourseStatusImpl(courseId, next));
+}
+
+/** syncCourseWithPolar, traced in Sentry: its timing, and errors named after the action. */
+export async function syncCourseWithPolar(courseId: string): Promise<FormState> {
+  return Sentry.withServerActionInstrumentation("syncCourseWithPolar", { headers: await headers() }, () => syncCourseWithPolarImpl(courseId));
 }

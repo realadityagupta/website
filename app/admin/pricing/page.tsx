@@ -21,7 +21,7 @@ async function PricingContent() {
 
   return (
     <>
-      <PageHeader
+      <PageHeader icon="tag"
         eyebrow="Pricing"
         title={
           <>

@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EngravedGlobe } from "@/components/ui/engraved-globe";
-import { Eyebrow } from "@/components/ui/section";
+import { Eyebrow, type MarkIcon } from "@/components/ui/section";
 
 // The landing hero: statement, calls to action and the engraved globe.
 // Adapted from the 21st.dev "hero-burin-hatch" component.
@@ -17,6 +17,8 @@ export interface BurinHatchCta {
 export interface BurinHatchProps {
   /** Mono label above the headline. */
   eyebrow?: string;
+  /** The mark icon beside the eyebrow. */
+  eyebrowIcon?: MarkIcon;
   /** One line per array entry. */
   headline: ReactNode | ReactNode[];
   subcopy?: string;
@@ -57,6 +59,7 @@ function Cta({
 
 export function BurinHatch({
   eyebrow,
+  eyebrowIcon = "code",
   headline,
   subcopy,
   primaryCta,
@@ -77,7 +80,7 @@ export function BurinHatch({
     >
       <div className="relative z-10">
         {eyebrow && (
-          <Eyebrow className="animate-rise text-on-page">{eyebrow}</Eyebrow>
+          <Eyebrow icon={eyebrowIcon} className="animate-rise text-on-page">{eyebrow}</Eyebrow>
         )}
         <h1 className="mt-6 animate-rise text-hero text-on-page [animation-delay:60ms]">
           {headlineLines.map((line, i) => (

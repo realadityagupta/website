@@ -6,7 +6,9 @@ import { HeaderAccount } from "@/components/auth/header-account";
 import { CompleteButton } from "@/components/course/complete-button";
 import { courseCheckoutHref } from "@/components/course/learner";
 import { Curriculum, ProgressBar, type CurriculumSection } from "@/components/course/curriculum";
+import { LessonAiSection } from "@/components/course/lesson-ai";
 import { LessonNotes } from "@/components/course/lesson-notes";
+import { ReportProblemButton } from "@/components/site/report-problem-button";
 import { LessonVideo } from "@/components/course/lesson-video";
 import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
@@ -16,6 +18,8 @@ import { imagekitId } from "@/lib/media/imagekit";
 import { getLessonPage, getViewer, type LessonPageData } from "@/modules/learning/queries";
 
 export const metadata: Metadata = { title: "Lesson", robots: { index: false } };
+// Ask AI (a server action on this page) can wait on a slow free AI provider.
+export const maxDuration = 60;
 
 function Panel({ children }: { children: React.ReactNode }) {
   return (
@@ -156,16 +160,20 @@ async function LessonContent({ params }: PageProps<"/courses/[slug]/lessons/[les
 
             <div className="mt-8 flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
               <div className="min-w-0">
-                <Eyebrow className="text-muted-foreground">{lesson.sectionTitle}</Eyebrow>
+                <Eyebrow icon="list" className="text-muted-foreground">{lesson.sectionTitle}</Eyebrow>
                 <h1 className="mt-4 text-title">{lesson.title}</h1>
                 {lesson.summary && <p className="mt-3 max-w-[60ch] text-lead text-muted-foreground">{lesson.summary}</p>}
                 {lesson.isFreePreview && <Badge tone="signal" className="mt-4">Free preview</Badge>}
               </div>
-              {lesson.access.allowed && (
-                <div className="shrink-0">
+              <div className="flex shrink-0 flex-col items-start gap-3 md:items-end">
+                {lesson.access.allowed && (
                   <CompleteButton lessonId={lesson.id} completed={lesson.progress?.completed ?? false} signedIn={data.signedIn} />
-                </div>
-              )}
+                )}
+                {/* Video won't play, notes are wrong: the report arrives with this lesson's replay attached. */}
+                <ReportProblemButton source="lesson" tags={{ course: data.course.slug, lesson: lesson.slug }} variant="link" className="text-caption text-muted-foreground">
+                  Report a Problem With This Lesson
+                </ReportProblemButton>
+              </div>
             </div>
 
             {lesson.access.allowed && lesson.content.trim() && (
@@ -173,6 +181,13 @@ async function LessonContent({ params }: PageProps<"/courses/[slug]/lessons/[les
                 <h2 id="notes-heading" className="text-heading">Lesson Notes</h2>
                 <LessonNotes markdown={lesson.content} />
               </section>
+            )}
+
+            {/* Summary and Ask AI describe the lesson's content, so they follow the video's access rule. */}
+            {lesson.access.allowed && (
+              <Suspense fallback={<div className="mt-10 h-40 animate-pulse rounded-[10px] bg-muted" aria-busy="true" />}>
+                <LessonAiSection lessonId={lesson.id} />
+              </Suspense>
             )}
 
             <nav aria-label="Lesson navigation" className="mt-12 flex gap-3 border-t border-border pt-6">

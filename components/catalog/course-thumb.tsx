@@ -6,9 +6,12 @@ import { cn } from "@/lib/utils";
 export function CourseThumb({
   course,
   lit,
+  eager = false,
 }: {
   course: Pick<CatalogCourse, "thumbnailUrl" | "glyph">;
   lit: "left" | "right";
+  /** Load at once: for the course page, where the thumbnail is the largest thing on screen. */
+  eager?: boolean;
 }) {
   return (
     <div
@@ -24,6 +27,7 @@ export function CourseThumb({
           alt=""
           fill
           sizes="(min-width: 1280px) 320px, (min-width: 768px) 50vw, 100vw"
+          loading={eager ? "eager" : "lazy"}
           className="object-cover transition-transform duration-700 ease-soft group-hover/card:scale-[1.04]"
         />
       ) : (
