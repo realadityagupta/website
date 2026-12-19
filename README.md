@@ -71,7 +71,7 @@ scripts/      Maintenance scripts
 
 ## Deployment
 
-The app is set up for **Vercel**. `vercel.json` runs a cron job every 15 minutes at `/api/cron/polar`. The job retries queued Polar calls and reconciles subscriptions.
+The app is set up for **Vercel**. `vercel.json` runs a cron job once a day (midnight UTC) at `/api/cron/polar`, because the free Hobby plan allows only daily cron jobs. The job retries queued Polar calls and reconciles subscriptions. On Vercel Pro, change it to every 15 minutes (`*/15 * * * *`) in both `vercel.json` and `app/api/cron/polar/route.ts`.
 
 1. Import the GitHub repository into Vercel.
 2. Add every variable from `.env.example` for the Production environment. `DATABASE_URL` and `IMAGEKIT_URL_ENDPOINT` are also needed at build time. Use new values for `NEON_AUTH_COOKIE_SECRET` and `CRON_SECRET` (`openssl rand -base64 32`).

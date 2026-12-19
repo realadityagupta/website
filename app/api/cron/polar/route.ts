@@ -9,7 +9,7 @@ import { reconcileSubscriptions, runDueOperations } from "@/modules/payments/ope
  */
 const MONITOR_SLUG = "polar-sync";
 const monitorConfig = {
-  schedule: { type: "crontab" as const, value: "*/15 * * * *" },
+  schedule: { type: "crontab" as const, value: "0 0 * * *" },
   timezone: "UTC",
   checkinMargin: 5, // minutes late before a run counts as missed
   maxRuntime: 5, // minutes before a run counts as failed
