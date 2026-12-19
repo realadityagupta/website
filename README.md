@@ -14,6 +14,8 @@ An online course platform for in-depth programming courses. Visitors can watch f
 - **Admin area** (`/admin`): edit courses and lessons, upload videos and thumbnails to ImageKit, and set plan prices.
 - **Monitoring**: Sentry for errors, logs, the cron monitor, and session replays recorded only when an error happens.
 - **Legal pages**: Terms, Privacy and Refunds, written for India (see `LEGAL_REVIEW.md`).
+- **Contact page** (`/contact`).
+- **Sentry test page** (`/sentry-test`): open to everyone in development, admins only in production.
 
 ## Tech stack
 
@@ -42,6 +44,17 @@ npm run dev                  # http://localhost:3000
 
 To open `/admin`, add your email to `ADMIN_EMAILS` and sign in with Google or GitHub using that email.
 
+## Site settings
+
+Most launch settings are in `lib/site.ts`:
+
+- `site.name`: the brand name, which is a placeholder for now
+- the legal details (`email`, `grievanceOfficer`, `jurisdiction` and others) used on the legal pages. `email` is the inbox for support, refunds and privacy requests.
+- `instructor`: your name, a one-line bio and a photo path. While it is `null`, course pages don't show the instructor block.
+- `refundGuarantee`: text such as "30-day money-back guarantee". While it is `null`, nothing is shown, because the refund policy isn't decided yet.
+
+Testimonials are in `content/testimonials`. The Reviews section and its nav link appear only when that list has entries.
+
 ## Scripts
 
 | Command | What it does |
@@ -68,6 +81,10 @@ content/      Landing page text, legal text, testimonials
 tests/        unit/ (Vitest) and e2e/ (Playwright)
 scripts/      Maintenance scripts
 ```
+
+## CI
+
+`.github/workflows/security.yml` runs on every pull request. It runs lint, a production build, `npm audit` (high severity and above) and a gitleaks secret scan. The build needs a `DATABASE_URL` repository secret because it prerenders the catalog. A read-only Neon branch is enough.
 
 ## Deployment
 
